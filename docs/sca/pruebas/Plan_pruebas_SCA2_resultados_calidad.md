@@ -1,0 +1,11 @@
+# Planes de pruebas de SCA2 TEST para Calidad
+
+[Descargar el Excel de resultados](Plan_pruebas_SCA2_resultados_calidad.xlsx).
+
+El libro reúne los **203 casos SCA** de las [diez transcripciones del analista](planes/), en el orden de cada plan, más una pestaña de resumen. No se localizaron los Excel originales en el repositorio, su historial disponible ni los adjuntos y ficheros de trabajo accesibles. Se conservaron los ID de hoja y caso, títulos, prioridad, tipo, descripción, condiciones de datos y pasos tal como constan en las transcripciones; no se puede garantizar la maquetación ni recuperar columnas que no se exportaron. En Alta se mantiene el filtro `application_udf = SCA` de la transcripción para `manual_test`.
+
+**Fuentes.** El [consolidado de R8](15-ronda8-consolidado.md) y los informes H1–H6 son la base caso a caso. Se ha sustituido esa evidencia cuando una comprobación posterior documentaba el mismo escenario. La columna **Evidencia (doc)** indica la ruta desde la raíz del repositorio y la línea del informe; **Observaciones** registra alcance, variantes, KO previos conocidos y referencias de captura cuando constan. Los nombres de captura citados por un informe no significan que estén adjuntos al libro.
+
+**Cómo leer el resultado.** **OK**: comportamiento SCA2 observado y respaldado por el informe, con alcance indicado cuando la comparación con SCA no fue posible o fue parcial. **KO**: un intento documentado incumplió una comprobación del plan; no equivale necesariamente a un defecto exclusivo de SCA2. **No ejecutado**: el caso no se pudo ejecutar con sus precondiciones. **Sin evidencia**: hubo un intento parcial, una variante o una corrección, pero no quedó acreditado el resultado del caso completo; el resumen la incluye en «No ejecutado» y la desglosa. No se considera OK una corrección por el mero hecho de estar publicada.
+
+Las pólizas se conservan como texto, incluidos los ceros iniciales. Una celda vacía indica que no se pudo atribuir una póliza concreta al caso o que la comprobación era de pantalla/listado; «No aplica» identifica las pruebas de mantenimiento sin póliza. Este cruce es documental: no se ejecutaron nuevas operaciones ni se cambió Appian.
