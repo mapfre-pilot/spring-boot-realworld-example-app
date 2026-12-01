@@ -403,3 +403,55 @@ El lanzador guardó `valido: true`, **219 filas, 0 abiertas**, `idsBloqueados: [
 No quedaron instancias abiertas, pausadas o con error en los tres modelos del lote. El monitor general de SCA2 sí mostró **2 errores de proceso sin resolver en las últimas 24 horas**, ambos ajenos al traspaso: `SCA2 CMD Encolar Caducidad TM` v3.0 (`17635149`, 25/11 12:27 CET; incompatibilidad de tipos en `difference` al seleccionar candidatas) y v2.0 (`269268287`, 25/11 12:26 CET; índice `id` no válido sobre una lista de variantes al leer pendientes). Aparecen en la vista filtrada por pausas y el historial devuelve `ACTIVE` con error para ambas. No se cancelaron ni reintentaron: no se comprobó que cancelarlas carezca de efectos secundarios.
 
 Comprobación de solo lectura, sin lanzar procesos manualmente ni cambiar datos. Evidencia en `~/sca2-respaldos/2026-11-26-lote.json`, `2026-11-26-encolar.log` y las capturas `2026-11-26-monitor-*-sca2.png`.
+
+### Recuperación en TEST de los lotes del 29 y 30/11/2026
+
+En `16613934` y `17656843` (traspaso v9.0), Sync y el post-check de **SCA2 Solicitud** terminaron. Al avanzar a `cursorSync=1001`, ambos volvieron al XOR por su segunda entrada y no llegaron a preparar la siguiente tabla. La [documentación de Appian sobre XOR](https://docs.appian.com/suite/help/26.4/XOR_Node.html) explica por qué una segunda entrada puede quedar esperando. El borrador usa una tarea común antes del XOR en cada tabla para que la preparación y el retorno del bucle lleguen al XOR por la misma entrada. Mantiene el criterio A, las 34 retenidas fuera y el límite de 1000 claves por página.
+
+El cotejo de DBeaver TEST (INBOX-99) confirmó **286 claves exactas en Hist y 0 filas vivas** en las 15 parejas, sin faltantes, sobrantes ni claves de otras solicitudes.
+
+| Instancia | Claves del manifiesto | Solicitudes archivadas |
+|---|---:|---|
+| `16613934` | 140 | `15788328`, `15788329`, `15788330`, `15788332`, `15788337`, `15788338`, `15788344`, `15788355`, `15788365`, `15788366` |
+| `17656843` | 146 | `15788380`, `15788382`, `15788385`, `15788386`, `15788387`, `15788455`, `15788501`, `15788502`, `15788546`, `15788560` |
+
+Sin volver a llamar al procedimiento, la sonda de recuperación `537729598` terminó `COMPLETED`: **11 Sync para las 266 claves pendientes** y **12 post-checks sin claves visibles** (las 286 claves de los 20 expedientes, incluidas las 20 de Solicitud que ya se habían sincronizado). Las otras tres tablas no tenían claves. Se eliminó el PM temporal.
+
+Después del post-check quedaron `CANCELLED` los dos traspasos, sus lanzadores `11368072` y `537723211`, y los simuladores padre `11368071` y `537723203`, que aún estaban esperando. La lectura de los tres modelos no devolvió instancias abiertas, pausadas o con error. No se modificaron los procesos de Caducidad. El simulador publicado **v8.0** sigue terminando tras el resumen, sin ejecutar el lanzador; no se modificó ni se lanzó un lote real.
+
+**Pruebas del borrador, sin escritura de datos de negocio.** En Appian, ambos manifiestos reales terminaron `VERIFICADA` (12 páginas cada uno); el vacío terminó `SIN_TRASLADO` (0 páginas), y el incompleto terminó en `ERROR` controlado (0 páginas). Con un manifiesto sintético válido, la sonda recorrió las 15 tablas y completó 29 páginas: una de Solicitud y dos en cada tabla hija. La sonda sustituyó el procedimiento, el Sync y el envío de alertas por dobles; se eliminó tras las pruebas.
+
+**Publicación pendiente.** El lanzador aún necesita verificar el bloqueo de un nuevo lote y la alerta de no finalización a SCA2 Alertas. El informe existente `590366` no basta para el bloqueo: devolvió con `c1=3` las tres instancias del traspaso que el monitor ya confirmaba como canceladas, por lo que usarlo tal cual podría impedir un nuevo lote sin que haya otro abierto. No se publicaron los borradores (en TEST siguen el traspaso v10.0 y el lanzador v4.0). Tampoco se modificó el paquete: el inventario accesible de SCA2 no devolvió ninguno que ya incluya ambos modelos.
+
+**Sitio operativo con `devin`.** Las tres solicitudes de la muestra (`15788328`, `15788380`, `15788560`) aparecen en Solicitud Hist por lectura directa. En el buscador, la validación de póliza no dejó completar la búsqueda; quedan sin comprobar por esa vía la fila única, el detalle, los documentos y el enlace directo. La Bandeja de errores mostró 0 para los tres IDs. El cuadro de mando cargó sus nueve indicadores, con 468 solicitudes para el 25/08–23/11; no se tomó una línea base comparable inmediatamente antes de estos lotes. Se conservan las copias de reversión.
+
+Respaldos, manifiestos, resultados y capturas en `~/sca2-respaldos` (`recuperacion-1212-*`).
+
+#### Seguimiento: versiones, bloqueo de solape y verificación del sitio
+
+**Traspaso v10.0.** El historial de Appian atribuye la publicación a la cuenta `devin` el **01/12/2026 a las 18:45:26.880 CET** (17:45:26.880 UTC); no identifica a la persona o sesión detrás de la cuenta. La comparación de las definiciones publicadas v9.0 y v10.0 solo muestra, además del identificador de versión, `cleanupAction: SYSTEM_DEFAULT → AUTO_DELETE` y `autoDeleteDelay: 0 → 1`. El grafo, las variables y las alertas son iguales. **La v10.0 no contiene la corrección del XOR.**
+
+**Fuente de estados.** El historial de instancias de Appian distinguió `ACTIVE` antes de la recuperación y `CANCELLED` después para los dos traspasos del 29–30/11. La consulta posterior sin filtro devolvió tres canceladas, sin otras instancias del modelo; los filtros `RUNNING` y `PAUSED` devolvieron 0. Para comprobar errores hay que leer también el estado sin filtro: `PAUSED` no incluye `PAUSED_BY_EXCEPTION`. Esta fuente sirve para cotejar el monitor, pero no se verificó que se pueda consumir desde el lanzador. En TEST existen los informes de sistema **Procesos activos**, **Procesos pausados**, **Procesos con problemas** y **Procesos cancelados**; sus identificadores `SYSTEM_REPORT_*` no se resolvieron como referencias de documento en la prueba SAIL.
+
+El informe de acreditación `590366` no cambió. Su índice de dependencias muestra la aplicación SCA2; al revisar los 35 PMs de la aplicación, la única referencia literal encontrada antes del cambio fue el nodo 15 del lanzador. Como el índice no detecta ese número incrustado, la búsqueda no descarta referencias literales fuera de esos PMs. La validación y el despliegue posteriores, con una consulta de solape separada y sin modificar el informe ni el criterio A, se detallan abajo.
+
+**Paquetes SCA2 visibles en TEST antes de actualizar el parcial:**
+
+| Paquete | UUID | PMs del lote que contiene |
+|---|---|---|
+| SCA2 Caducidad TM 27-11-2026 | `230be394-bb39-4d0c-bb48-e7966391839f` | Simulador y traspaso; no lanzador |
+| SCA2 Rollback estadoTarea v61-v34 2026-11-26 | `1e12d1e8-ad4e-4538-b35c-bae2f62fea7f` | Ninguno de los tres |
+
+El destino confirmado es **SCA2 Caducidad TM 27-11-2026**: tras publicar, verificar la inclusión del traspaso, añadir el lanzador e incluir cualquier otro objeto publicado para esta corrección. El «paquete del piloto para aprobación» del [PR #28](https://github.com/mapfre-pilot/spring-boot-realworld-example-app/pull/28) es la entrega documental de §8 con objetos preparados en TEST y SQL en Git: documenta el simulador v2.0 en §7 y el traspaso v2.0 en §8; no identifica ningún paquete de despliegue Appian ni incluye el lanzador.
+
+**Nuevo intento en el sitio con `devin`.** En el primer intento, el buscador v49 mostró «La póliza no es una póliza válida o no se encuentra disponible…». Esa validación consulta la póliza y, si la rechaza, conserva el listado sin aplicar el filtro. No es un error de formato ni se comprobó qué condición de la consulta falló en aquel momento. La solicitud viva de control `15789483` sí abrió el detalle buscando por su póliza. En el reintento se introdujo el número exacto de Hist y se dejó **Tipo Póliza** sin seleccionar (la interfaz usa NO VIDA por defecto); cada uno de `15788328`, `15788380` y `15788560` apareció una sola vez por su ID, sin rechazo. Los tres enlaces directos del sitio abrieron el detalle; en los tres se mostró «No hay documentos a mostrar». Las evidencias están en `~/sca2-respaldos/recuperacion-1212-cont-*`.
+
+#### Correcciones publicadas en TEST, sin reactivar el traspaso
+
+- **Traspaso v11.0.** Parte de v10.0 y conserva el borrado de instancias terminadas a un día (`AUTO_DELETE=1`). Las 15 comprobaciones de paginación de Sync tienen ahora una única entrada al XOR: tanto la primera página como la vuelta del bucle pasan por la misma tarea puente. Se verificó el grafo publicado contra el candidato validado con 29 páginas; no se ejecutaron ni la rutina ni Sync al publicar.
+- **Lanzador v5.0.** Se añadió una consulta de solo lectura a `590366`, limitada al PM de traspaso y filtrada por `c1`. Solo se excluyen los estados terminales verificados: `1` (completada) y `3` (cancelada). Así se conservan las abiertas (`0`), las pausadas y los estados no reconocidos. Una lectura que no acredita cero resultados bloquea el arranque. El informe compartido y la consulta de dependencias del nodo 15 siguen intactos; se mantienen el criterio A y las 34 retenidas. El lanzador también borra sus instancias terminadas al día.
+- **Prueba de solape sin escritura.** El mismo doble devolvió `c1=0` estando activo y `c1=1` al terminar. Con el doble activo, el lanzador de prueba `16623832` completó la ruta de bloqueo; con el modelo real sin instancias abiertas, `15606466` permitió continuar sin arrancar ningún traspaso. No se forzó una pausa ni se canceló ninguna instancia para probarlo.
+- **Aviso de no finalización.** Si el traspaso sigue pendiente a los 30 minutos, la rama de vigilancia avisa a **SCA2 Alertas** y cierra el lanzador sin acreditar el resultado ni reintentar. En la prueba con plazo reducido, el nodo de aviso de `16623834` completó a las 19:22:15.800 UTC; el hijo `14536738` seguía activo y terminó por sí solo a las 19:22:49.890 UTC. Se verificó el envío en el historial de Appian, no la recepción individual. Se eliminaron los PMs temporales al terminar.
+- **Paquete y pausa.** En **SCA2 Caducidad TM 27-11-2026** (`230be394-bb39-4d0c-bb48-e7966391839f`) se añadió el lanzador y se confirmó que ya estaban el simulador y el traspaso. El parcial pasó de 84 a 85 objetos sin quitar ninguno ni modificar los scripts de base de datos. No se publicó ningún informe ni regla nueva. El simulador **v8.0** sigue sin llamar al lanzador y no se modificó su temporizador. La lectura final mostró 7 simulaciones completadas y ninguna instancia de lanzador o traspaso en el historial consultado: no quedó ningún proceso del lote detenido, pausado ni abierto.
+
+Respaldos y lecturas de publicación y del paquete en `~/sca2-respaldos/recuperacion-1212-{xor,despliegue,sonda-lanzador}-*`.
