@@ -426,3 +426,22 @@ Después del post-check quedaron `CANCELLED` los dos traspasos, sus lanzadores `
 **Sitio operativo con `devin`.** Las tres solicitudes de la muestra (`15788328`, `15788380`, `15788560`) aparecen en Solicitud Hist por lectura directa. En el buscador, la validación de póliza no dejó completar la búsqueda; quedan sin comprobar por esa vía la fila única, el detalle, los documentos y el enlace directo. La Bandeja de errores mostró 0 para los tres IDs. El cuadro de mando cargó sus nueve indicadores, con 468 solicitudes para el 25/08–23/11; no se tomó una línea base comparable inmediatamente antes de estos lotes. Se conservan las copias de reversión.
 
 Respaldos, manifiestos, resultados y capturas en `~/sca2-respaldos` (`recuperacion-1212-*`).
+
+#### Seguimiento: versiones, bloqueo de solape y verificación del sitio
+
+**Traspaso v10.0.** El historial de Appian atribuye la publicación a la cuenta `devin` el **01/12/2026 a las 18:45:26.880 CET** (17:45:26.880 UTC); no identifica a la persona o sesión detrás de la cuenta. La comparación de las definiciones publicadas v9.0 y v10.0 solo muestra, además del identificador de versión, `cleanupAction: SYSTEM_DEFAULT → AUTO_DELETE` y `autoDeleteDelay: 0 → 1`. El grafo, las variables y las alertas son iguales. **La v10.0 no contiene la corrección del XOR.**
+
+**Fuente de estados.** El historial de instancias de Appian distinguió `ACTIVE` antes de la recuperación y `CANCELLED` después para los dos traspasos del 29–30/11. La consulta posterior sin filtro devolvió tres canceladas, sin otras instancias del modelo; los filtros `RUNNING` y `PAUSED` devolvieron 0. Para comprobar errores hay que leer también el estado sin filtro: `PAUSED` no incluye `PAUSED_BY_EXCEPTION`. Esta fuente sirve para cotejar el monitor, pero no se verificó que se pueda consumir desde el lanzador. En TEST existen los informes de sistema **Procesos activos**, **Procesos pausados**, **Procesos con problemas** y **Procesos cancelados**; sus identificadores `SYSTEM_REPORT_*` no se resolvieron como referencias de documento en la prueba SAIL.
+
+El informe de acreditación `590366` no cambió. Su índice de dependencias muestra la aplicación SCA2; al revisar los 35 PMs de la aplicación, la única referencia literal encontrada fue el nodo 15 del lanzador. Como el índice no detecta ese número incrustado, la búsqueda no descarta referencias literales fuera de esos PMs. Conviene validar una consulta separada para el solape, sin tocar el criterio A ni el informe compartido. Falta probar en Appian el bloqueo con un doble abierto y el aviso a **SCA2 Alertas** sin cancelar al hijo. El comprobador del puesto bloqueó el desarrollo (R3: configuración del cliente MCP no detectada; R6: Chromium del bundle; R8: SAIL CLI en el PATH). No se publicaron cambios de Appian ni se modificó ningún paquete; el simulador **v8.0 sigue pausado**.
+
+**Paquetes SCA2 visibles en TEST:**
+
+| Paquete | UUID | PMs del lote que contiene |
+|---|---|---|
+| SCA2 Caducidad TM 27-11-2026 | `230be394-bb39-4d0c-bb48-e7966391839f` | Simulador y traspaso; no lanzador |
+| SCA2 Rollback estadoTarea v61-v34 2026-11-26 | `1e12d1e8-ad4e-4538-b35c-bae2f62fea7f` | Ninguno de los tres |
+
+El destino confirmado es **SCA2 Caducidad TM 27-11-2026**: tras publicar, verificar la inclusión del traspaso, añadir el lanzador e incluir cualquier otro objeto publicado para esta corrección. El «paquete del piloto para aprobación» del [PR #28](https://github.com/mapfre-pilot/spring-boot-realworld-example-app/pull/28) es la entrega documental de §8 con objetos preparados en TEST y SQL en Git: documenta el simulador v2.0 en §7 y el traspaso v2.0 en §8; no identifica ningún paquete de despliegue Appian ni incluye el lanzador.
+
+**Nuevo intento en el sitio con `devin`.** En el primer intento, el buscador v49 mostró «La póliza no es una póliza válida o no se encuentra disponible…». Esa validación consulta la póliza y, si la rechaza, conserva el listado sin aplicar el filtro. No es un error de formato ni se comprobó qué condición de la consulta falló en aquel momento. La solicitud viva de control `15789483` sí abrió el detalle buscando por su póliza. En el reintento se introdujo el número exacto de Hist y se dejó **Tipo Póliza** sin seleccionar (la interfaz usa NO VIDA por defecto); cada uno de `15788328`, `15788380` y `15788560` apareció una sola vez por su ID, sin rechazo. Los tres enlaces directos del sitio abrieron el detalle; en los tres se mostró «No hay documentos a mostrar». Las evidencias están en `~/sca2-respaldos/recuperacion-1212-cont-*`.
