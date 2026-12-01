@@ -455,3 +455,41 @@ El destino confirmado es **SCA2 Caducidad TM 27-11-2026**: tras publicar, verifi
 - **Paquete y pausa.** En **SCA2 Caducidad TM 27-11-2026** (`230be394-bb39-4d0c-bb48-e7966391839f`) se añadió el lanzador y se confirmó que ya estaban el simulador y el traspaso. El parcial pasó de 84 a 85 objetos sin quitar ninguno ni modificar los scripts de base de datos. No se publicó ningún informe ni regla nueva. El simulador **v8.0** sigue sin llamar al lanzador y no se modificó su temporizador. La lectura final mostró 7 simulaciones completadas y ninguna instancia de lanzador o traspaso en el historial consultado: no quedó ningún proceso del lote detenido, pausado ni abierto.
 
 Respaldos y lecturas de publicación y del paquete en `~/sca2-respaldos/recuperacion-1212-{xor,despliegue,sonda-lanzador}-*`.
+
+#### Previsión antes de reactivar el traspaso
+
+La comprobación de solo lectura del lanzador v5.0 evaluó **444 solicitudes** tanto con la hora del momento como con el corte del **02/12/2026 a las 04:30 Europe/Madrid**. En ambos casos, el informe de dependencias fue válido y no había solape: **3 candidatas acreditadas** (`15788577`, `15788581`, `15788674`) y **las 34 retenidas quedaron fuera**. Las sondas `860866` y `14537071` terminaron sin ejecutar la rutina, Sync ni avisos; se eliminaron sus modelos temporales.
+
+En ese momento no se publicó el simulador: el retraso inicial de cero minutos dispararía un lote real en cuanto se publicara, antes de las 04:30. Se mantuvo la pausa y no se cambió el paquete hasta recibir autorización. Evidencias en `~/sca2-respaldos/reactivar-archivo-test-*`.
+
+#### Reactivación y primer lote con traspaso v11.0 en TEST (01/12/2026)
+
+- **Publicación.** Con el arranque inmediato autorizado, se publicó el simulador **v9.0** sobre v8.0. El único cambio en el grafo fue restablecer la llamada síncrona al lanzador v5.0. Se mantuvieron el horario diario de las **04:30 Europe/Madrid**, el retraso inicial de **0 minutos** y el criterio A. La publicación disparó el simulador `269296060` a las 22:26 CET, seguido del lanzador v5.0 `269296063` y del traspaso v11.0 `17663933`. Las tres instancias terminaron `COMPLETED` a las 22:27; no se canceló ni se reejecutó el lote.
+- **Traslado y Sync.** De 444 evaluadas se archivaron las tres candidatas previstas: `15788577`, `15788581` y `15788674`. Las **34 retenidas** quedaron en vivo. El traspaso recorrió las **15 tablas**: ejecutó Sync y comprobó la ausencia en los records vivos para las **75 claves de las 12 tablas con filas**. Las otras tres (**Datos Póliza Hogar**, **Datos Póliza Vida** y **Error**) no tenían claves en el manifiesto; el control de paginación terminó sin Sync ni post-check para ellas. El traspaso informó `estadoSync=VERIFICADA`, `aunVisible=false`, `errorSync=null` y `errorJDBC=false`. Una lectura adicional encontró las tres solicitudes en Hist y ninguna de sus claves de Solicitud en el record vivo.
+- **Incidencia del lanzador.** Aunque el traspaso se verificó, el lanzador siguió la salida negativa de «¿Terminó sin timeout?», registró `ERROR: exclusión, acreditación o timeout` y completó el nodo de notificación a **SCA2 Alertas** (no se comprobó la recepción). `timeoutTraspaso=false`; no fue el aviso de 30 minutos. El panel de SCA2 mostró **0 errores de proceso sin resolver en las últimas 24 horas** y no se encontraron instancias abiertas, pausadas ni detenidas del lote. El aviso funcional era nuevo y no correspondía a los errores conocidos de Caducidad, que no se tocaron. La causa y la corrección se detallan abajo.
+- **Paquete.** Se verificó que el parcial **SCA2 Caducidad TM 27-11-2026** (`230be394-bb39-4d0c-bb48-e7966391839f`) sigue referenciando el simulador por UUID y que su versión publicada es v9.0. El paquete no fija una versión por objeto. Conserva el lanzador y el traspaso, los mismos 86 objetos del respaldo inmediatamente anterior a la publicación y los scripts de BD sin cambios.
+
+**Sitio con `devin`.** El buscador por póliza mostró una sola fila con el ID exacto para cada solicitud. El detalle abrió desde la búsqueda y también por el enlace directo del sitio.
+
+| Solicitud | Documentos listados | Bandeja de errores |
+|---|---:|---:|
+| `15788577` | 4 | 0 |
+| `15788581` | 0 (sección vacía) | 0 |
+| `15788674` | 3 | 0 |
+
+Se verificó el listado, no el contenido de los documentos. Las lecturas de instancias, eventos, paquete y records quedaron en `~/sca2-respaldos/reactivar-archivo-test-*`; las capturas del monitor y del sitio, en `~/sca2-respaldos/reactivacion-v9-*.png`.
+
+#### Corrección de la comprobación del resultado: lanzador v6.0 en TEST
+
+El nodo 12 («Traspasar y verificar Sync») de `269296063` guardó `infoTraspaso` y `timeoutTraspaso=false` a las 22:27:16.060 CET. El resultado del hijo `17663933` contenía hora de fin, `errorCount=0` y `estadoSync=VERIFICADA`. El XOR 13 evaluó ese resultado antes de que el nodo 14 registrara el error y el nodo 17 notificara a **SCA2 Alertas**. El XOR v5.0 intentaba leer el `ProcessInfo` tipado por posiciones 1 y 3, como si fuera el array que muestra MCP. Un doble con el mismo nodo síncrono reprodujo el fallo: las comprobaciones posicionales de fin, errores y estado no acreditaron el resultado; las tres lecturas por nombre sí, sobre el mismo valor.
+
+En **v6.0** solo cambia la expresión del XOR 13: lee `pp.endTime`, `pp.errorCount` y `pv.estadoSync`. Solo acepta un resultado terminado, sin timeout ni errores, y con estado `VERIFICADA` o `SIN_TRASLADO`. No cambian los criterios de archivo, las 34 retenidas, el bloqueo por solape, el aviso de 30 minutos ni el traspaso v11.0.
+
+| Sonda sin escritura | Instancia | Resultado |
+|---|---|---|
+| Verificado | `860890` | `COMPLETED`, sin error; la condición de v5.0 dio falso y la de v6.0 aceptó el mismo resultado |
+| Vacío | `13491232` | `COMPLETED`, aceptó `SIN_TRASLADO` sin error |
+| Incompleto | `269296084` | `COMPLETED`, rechazó `ERROR` y registró la incidencia sin enviar un aviso de prueba |
+| Instancia abierta | `269296088` | `COMPLETED`, el control de solape bloqueó el arranque; cero hijos nuevos y el doble activo terminó por sí solo |
+
+No se ejecutó ni se canceló ningún proceso real. Tras publicar el lanzador, que no tiene temporizador de inicio, la lectura de los tres modelos confirmó **0 instancias nuevas**. La cadena quedó **simulador v9.0 → lanzador v6.0 → traspaso v11.0**. El paquete **SCA2 Caducidad TM 27-11-2026** conserva el UUID del lanzador, ahora publicado en v6.0; no fija versión por objeto. Se verificaron los mismos 86 objetos y los scripts de BD intactos. Respaldos y resultados en `~/sca2-respaldos/resultado-lanzador-v6-*`.
