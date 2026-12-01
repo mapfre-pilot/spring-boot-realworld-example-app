@@ -7,10 +7,10 @@ Appian TEST, 01/12/2026. Análisis en solo lectura del caso del analista: póliz
 | Pantalla | Fuente | Qué devuelve para este cliente en TEST |
 |---|---|---|
 | Cabecera SCA y SCA2 (`SCA_obtenerDatosCabecera`, `SCA2_obtenerDatosCabeceraLive`) | API Clients (RIC): `client/{clientId}/benefits`, beneficio `teCuidamos` (`SCA2_APIClients_Benefits`, copia de `SCAC_APIClients_Benefits`) | `benefitCode "0"`, `modality "Plata"`, 0 tréboles |
-| PGM (ClubMAPFRE) | API Te Cuidamos de GAIA por NIF: `es_mkfd_tc_movil_app_be-web/api/tecuidamos/socios/beneficios` (`PGM_TeCuidamosAPI_ObtenerIdSocio`) | HTTP 400 «No existe socio con el número de documento indicado» → «No contratado» |
+| PGM (ClubMAPFRE) | El mismo servicio de beneficios de API Clients por `clientId`, por la pasarela Mediation: `api_negocioclientes_int-web/api/1.0/client/{clientId}/benefits` (`PGM_ClientsMediation_BeneficiosClientePorId`, usado en `PGM_R_getInfoCliente`) | Ningún beneficio con código "1" → «No contratado» |
 | Argumentario («NO CLUB MAPFRE») | Servicio `consultarListadoArgumentos` (BBE) | Argumento para no socios, coherente con PGM |
 
-La cabecera **no usa una fuente distinta a RIC**: SCA y SCA2 leen el dato de API Clients, con la misma expresión carácter a carácter. PGM usa otra fuente (Te Cuidamos por NIF).
+La cabecera **no usa una fuente distinta a RIC**: SCA, SCA2 y PGM leen los beneficios del cliente en API Clients. Lo que cambia es el criterio: PGM marca Club MAPFRE contratado solo si algún beneficio tiene `benefitCode "1"`; la cabecera decía «Sí» salvo que `teCuidamos` trajera `"0"`. (La integración `PGM_TeCuidamosAPI_ObtenerIdSocio`, por NIF, existe pero ningún objeto la usa.)
 
 ## Por qué la captura muestra «Sí»
 
@@ -25,11 +25,21 @@ Solo devuelve «No» si RIC contesta expresamente `benefitCode "0"`. Si RIC no d
 
 En TEST el mismo cliente (datos anonimizados, NIF 31211877A) devuelve `benefitCode "0"` y la cabecera de SCA y de SCA2 muestran **«No»**, perfil «Plata». La captura del analista tiene los datos reales del cliente, así que es de otro entorno (PRE): allí RIC no debió devolver el beneficio. Desde Devin no hay acceso a PRE para confirmarlo.
 
-## Propuesta (pendiente de aprobación; cambia lo que se muestra)
+## Cambio aplicado en TEST (01/12/2026, aprobado por ggalv10)
 
-En `SCA2_obtenerDatosCabeceraLive` (solo SCA2):
+`SCA2_obtenerDatosCabeceraLive` versión 3 → 4 (solo SCA2; SCA sin tocar):
 
-- «Sí» solo cuando `benefitCode = "1"`; «No» cuando sea `"0"`; «-» cuando RIC no devuelva el beneficio.
-- Opcional: si RIC no lo devuelve, consultar la API Te Cuidamos por NIF (la de PGM) para alinear ambas pantallas.
+```
+activoClubMapfre: a!match(
+  value: tostring(index(local!teCuidamos, "benefitCode", null)),
+  equals: "1", then: "Sí",
+  equals: "0", then: "No",
+  default: null   /* SCA2_DatosCliente pinta "-" */
+)
+```
 
-SCA mantiene la lógica actual (no se toca). Las filas ya guardadas en la caché de cabecera conservan el valor hasta su caducidad (05:00) o el refresco manual.
+Prueba: póliza 0731700290884 en vivo → «No», perfil «Plata». Las filas ya guardadas en la caché de cabecera conservan el valor anterior hasta su caducidad (05:00) o el refresco.
+
+## Pendiente: criterio igual que PGM
+
+Para que la cabecera diga lo mismo que PGM, sin integración nueva: «Sí» si algún beneficio de la respuesta tiene código "1"; «No» si hay respuesta y ninguno lo tiene; «-» si la llamada no devuelve nada. Frente a lo aplicado, cambia el caso en que RIC responde sin `teCuidamos`: hoy «-», con el criterio de PGM «No».
