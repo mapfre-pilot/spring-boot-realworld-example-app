@@ -460,4 +460,21 @@ Respaldos y lecturas de publicación y del paquete en `~/sca2-respaldos/recupera
 
 La comprobación de solo lectura del lanzador v5.0 evaluó **444 solicitudes** tanto con la hora del momento como con el corte del **02/12/2026 a las 04:30 Europe/Madrid**. En ambos casos, el informe de dependencias fue válido y no había solape: **3 candidatas acreditadas** (`15788577`, `15788581`, `15788674`) y **las 34 retenidas quedaron fuera**. Las sondas `860866` y `14537071` terminaron sin ejecutar la rutina, Sync ni avisos; se eliminaron sus modelos temporales.
 
-No se publicó el simulador: el retraso inicial de cero minutos dispararía un lote real en cuanto se publicara, antes de las 04:30. **El traspaso sigue pausado** y el paquete no cambió. Evidencias en `~/sca2-respaldos/reactivar-archivo-test-*`.
+En ese momento no se publicó el simulador: el retraso inicial de cero minutos dispararía un lote real en cuanto se publicara, antes de las 04:30. Se mantuvo la pausa y no se cambió el paquete hasta recibir autorización. Evidencias en `~/sca2-respaldos/reactivar-archivo-test-*`.
+
+#### Reactivación y primer lote con traspaso v11.0 en TEST (01/12/2026)
+
+- **Publicación.** Con el arranque inmediato autorizado, se publicó el simulador **v9.0** sobre v8.0. El único cambio en el grafo fue restablecer la llamada síncrona al lanzador v5.0. Se mantuvieron el horario diario de las **04:30 Europe/Madrid**, el retraso inicial de **0 minutos** y el criterio A. La publicación disparó el simulador `269296060` a las 22:26 CET, seguido del lanzador v5.0 `269296063` y del traspaso v11.0 `17663933`. Las tres instancias terminaron `COMPLETED` a las 22:27; no se canceló ni se reejecutó el lote.
+- **Traslado y Sync.** De 444 evaluadas se archivaron las tres candidatas previstas: `15788577`, `15788581` y `15788674`. Las **34 retenidas** quedaron en vivo. El traspaso recorrió las **15 tablas**: ejecutó Sync y comprobó la ausencia en los records vivos para las **75 claves de las 12 tablas con filas**. Las otras tres (**Datos Póliza Hogar**, **Datos Póliza Vida** y **Error**) no tenían claves en el manifiesto; el control de paginación terminó sin Sync ni post-check para ellas. El traspaso informó `estadoSync=VERIFICADA`, `aunVisible=false`, `errorSync=null` y `errorJDBC=false`. Una lectura adicional encontró las tres solicitudes en Hist y ninguna de sus claves de Solicitud en el record vivo.
+- **Incidencia del lanzador.** Aunque el traspaso se verificó, el lanzador siguió la salida negativa de «¿Terminó sin timeout?», registró `ERROR: exclusión, acreditación o timeout` y completó el nodo de notificación a **SCA2 Alertas** (no se comprobó la recepción). `timeoutTraspaso=false`; no fue el aviso de 30 minutos y no se ha aislado qué condición hizo tomar la salida negativa. El panel de SCA2 mostró **0 errores de proceso sin resolver en las últimas 24 horas** y no se encontraron instancias abiertas, pausadas ni detenidas del lote. El aviso funcional sí es nuevo y no corresponde a los errores conocidos de Caducidad, que no se tocaron.
+- **Paquete.** Se verificó que el parcial **SCA2 Caducidad TM 27-11-2026** (`230be394-bb39-4d0c-bb48-e7966391839f`) sigue referenciando el simulador por UUID y que su versión publicada es v9.0. El paquete no fija una versión por objeto. Conserva el lanzador y el traspaso, los mismos 86 objetos del respaldo inmediatamente anterior a la publicación y los scripts de BD sin cambios.
+
+**Sitio con `devin`.** El buscador por póliza mostró una sola fila con el ID exacto para cada solicitud. El detalle abrió desde la búsqueda y también por el enlace directo del sitio.
+
+| Solicitud | Documentos listados | Bandeja de errores |
+|---|---:|---:|
+| `15788577` | 4 | 0 |
+| `15788581` | 0 (sección vacía) | 0 |
+| `15788674` | 3 | 0 |
+
+Se verificó el listado, no el contenido de los documentos. Las lecturas de instancias, eventos, paquete y records quedaron en `~/sca2-respaldos/reactivar-archivo-test-*`; las capturas del monitor y del sitio, en `~/sca2-respaldos/reactivacion-v9-*.png`.
