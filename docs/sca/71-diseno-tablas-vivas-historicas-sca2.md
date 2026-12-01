@@ -455,3 +455,9 @@ El destino confirmado es **SCA2 Caducidad TM 27-11-2026**: tras publicar, verifi
 - **Paquete y pausa.** En **SCA2 Caducidad TM 27-11-2026** (`230be394-bb39-4d0c-bb48-e7966391839f`) se añadió el lanzador y se confirmó que ya estaban el simulador y el traspaso. El parcial pasó de 84 a 85 objetos sin quitar ninguno ni modificar los scripts de base de datos. No se publicó ningún informe ni regla nueva. El simulador **v8.0** sigue sin llamar al lanzador y no se modificó su temporizador. La lectura final mostró 7 simulaciones completadas y ninguna instancia de lanzador o traspaso en el historial consultado: no quedó ningún proceso del lote detenido, pausado ni abierto.
 
 Respaldos y lecturas de publicación y del paquete en `~/sca2-respaldos/recuperacion-1212-{xor,despliegue,sonda-lanzador}-*`.
+
+#### Previsión antes de reactivar el traspaso
+
+La comprobación de solo lectura del lanzador v5.0 evaluó **444 solicitudes** tanto con la hora del momento como con el corte del **02/12/2026 a las 04:30 Europe/Madrid**. En ambos casos, el informe de dependencias fue válido y no había solape: **3 candidatas acreditadas** (`15788577`, `15788581`, `15788674`) y **las 34 retenidas quedaron fuera**. Las sondas `860866` y `14537071` terminaron sin ejecutar la rutina, Sync ni avisos; se eliminaron sus modelos temporales.
+
+No se publicó el simulador: el retraso inicial de cero minutos dispararía un lote real en cuanto se publicara, antes de las 04:30. **El traspaso sigue pausado** y el paquete no cambió. Evidencias en `~/sca2-respaldos/reactivar-archivo-test-*`.
