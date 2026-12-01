@@ -40,6 +40,22 @@ activoClubMapfre: a!match(
 
 Prueba: póliza 0731700290884 en vivo → «No», perfil «Plata». Las filas ya guardadas en la caché de cabecera conservan el valor anterior hasta su caducidad (05:00) o el refresco.
 
-## Pendiente: criterio igual que PGM
+## Criterio de PGM aplicado en TEST (01/12/2026, decidido por ggalv10)
 
-Para que la cabecera diga lo mismo que PGM, sin integración nueva: «Sí» si algún beneficio de la respuesta tiene código "1"; «No» si hay respuesta y ninguno lo tiene; «-» si la llamada no devuelve nada. Frente a lo aplicado, cambia el caso en que RIC responde sin `teCuidamos`: hoy «-», con el criterio de PGM «No».
+`SCA2_obtenerDatosCabeceraLive` versión 4 → 5, en el paquete «SCA2 Caducidad TM 27-11-2026»:
+
+```
+activoClubMapfre: if(
+  a!isNullOrEmpty(index(local!benefitsAPI, "benefitName", {})),
+  null,  /* sin respuesta o error: "-" */
+  if(contains(touniformstring(a!flatten(index(local!benefitsAPI, "benefitCode", {}))), "1"), "Sí", "No")
+)
+```
+
+| Respuesta de API Clients | Valor |
+|---|---|
+| Algún beneficio con código "1" | Sí |
+| Responde sin ningún código "1" (con o sin teCuidamos) | No |
+| Sin respuesta, vacía o con error | - |
+
+Prueba sin gastar pólizas: 7 casos simulados correctos; póliza 0731700290884 en vivo → «No».
