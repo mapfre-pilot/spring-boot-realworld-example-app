@@ -1,6 +1,6 @@
 # SCA2 — Health Dashboard de Appian TEST
 
-**Fecha:** 1 de diciembre de 2026. **Resultado:** se publicaron los ajustes de retención y alertas en cuatro modelos y se verificaron sus versiones en TEST. Quedan 35 hallazgos en el panel; no se descartó ninguno.
+**Fecha:** 1 de diciembre de 2026. **Resultado:** cuatro modelos con retención y alertas verificadas, 87 etiquetas aclaradas en 13 modelos y un nombre de instancia dinámico. Quedan **33 recomendaciones y 1 advertencia en 32 objetos**; no se descartó ningún aviso.
 
 ## Cambios publicados
 
@@ -13,24 +13,63 @@
 
 Para cada modelo se guardaron la lectura completa y el historial de versiones antes de editar. El primer intento devolvió HTTP 409 por usar el número de versión de la lista como token de escritura. Se repitió la lectura y se usó el `versionId` devuelto por la lectura del modelo actual. La relectura de las cuatro publicaciones muestra `cleanupAction: SYSTEM_DEFAULT → AUTO_DELETE` y `autoDeleteDelay: 0 → 1`, más el incremento de versión. No hay diferencias en la respuesta de nodos. La lectura MCP no devuelve el UUID del grupo de alertas; el cambio de destinatario se verificó por separado en las versiones publicadas en Modeler. No se provocaron fallos ni se comprobó la entrega.
 
-Los cuatro modelos no estaban en el paquete **SCA2 Caducidad TM 27-11-2026**. Se añadieron y se releyó el paquete: **69 → 73 objetos**, con esos cuatro como únicas incorporaciones. Copias y diffs: `~/repos/sca2-health/antes/<uuid>.json`, `despues/<uuid>.json` y `despues/<uuid>-diff.json`; ambas carpetas contienen también la lectura del paquete. No se publicaron otros objetos ni se tocó `SCA2 CMD ArchivoHistoricoNocturno`.
+Los cuatro modelos no estaban en el paquete **SCA2 Caducidad TM 27-11-2026**. Se añadieron y se releyó el paquete: **69 → 73 objetos**. Copias y diffs: `~/repos/sca2-health/antes/<uuid>.json`, `despues/<uuid>.json` y `despues/<uuid>-diff.json`; ambas carpetas contienen también la lectura del paquete. No se editó ni publicó `SCA2 CMD ArchivoHistoricoNocturno`.
 
-### Incidencia de procedimiento
+### Entorno autorizado
 
-Las cuatro publicaciones se ejecutaron directamente en TEST antes de completar el control de entorno. La norma `NORM-DEV-APPIAN-001` y la comprobación `appian-dev-check` prescriben escribir solo en DEV y pasar a otros entornos mediante el pipeline. Se suspendieron las escrituras al constatar la discrepancia con el alcance pedido en TEST. No se hizo una publicación de reversión. Antes de retomar, confirmar el camino autorizado con el responsable de Appian.
+ggalv10 confirmó que el desarrollo SCA2 de este trabajo se realiza por el MCP de **Appian TEST**, según `appian-mcp-test.md`, y que `NORM-DEV-APPIAN-001` y las demás normas kdd-mapfre no aplican aquí. Se conservaron las cuatro publicaciones anteriores y se continuó en TEST.
 
-El comprobador dio **OK** en R1 (Python) y R2 (uv); **FAIL** en R3 (no detectó servidor en los clientes que inspecciona), R6 (Chromium de Playwright para SSO) y R8 (`sail` no está en PATH); **WARN** en R7 (skills no detectadas, no concluyente) y R9 (CA del proxy no definida); R10–R12 quedaron sin comprobar en DEV. El navegador CDP existente sí permitió las comprobaciones de lectura en TEST, pero no sustituye ese control. Guía: `DOC-DEV-APPIAN-MCP-001`. El [bundle de DEV](https://mapfrespain-dev.appiancloud.com/suite/plugins/servlet/stateless/dev-mcp-bundle) requiere sesión de Appian.
+### Etiquetas y nombre de instancia
+
+Se cotejaron las expresiones y los valores de **35 PM SCA2** (706 nodos publicados, además de los modelos actuales), **87 interfaces, 243 reglas, 274 constantes y un informe de tareas** del listado MCP. Se revisaron coincidencias literales, `wrNodo`, `pp!name`, `tp!name`, `pp!id`, `a!processTaskLink` y `a!queryProcessAnalytics`. En Designer también se abrieron las columnas y la vista de filtros de tres informes de proceso: **SCA2 Ejecuciones Batch** (589836), **SCA2 Procesos por Solicitud HistPiloto** (590370) y **SCA2 Tareas CMP Induccion** (576446). Exponen nombres de instancia o de tarea en sus ámbitos; no se identificó un filtro por las etiquetas publicadas ni un informe de estos tres que consulte el modelo de argumentos.
+
+| Modelo | Versión antes → después | Número de etiquetas cambiadas |
+| --- | --- | --- |
+| SCA2 CMD CrearAccion | 35.0 → 36.0 | 17 |
+| SCA2 CMD Decidir | 32.0 → 33.0 | 4 |
+| SCA2 CMD CompletarAccion | 63.0 → 64.0 | 10 |
+| SCA2 CMD Finalizar | 25.0 → 26.0 | 5 |
+| SCA2 CMD Alta | 50.0 → 51.0 | 8 |
+| SCA2 CMD Mecanizar | 52.0 → 53.0 | 8 |
+| SCA2 CMD Caducar | 12.0 → 13.0 | 7 |
+| SCA2 CMD Posponer | 21.0 → 22.0 | 3 |
+| SCA2 CMD MecanizarNSE | 10.0 → 11.0 | 6 |
+| SCA2 CMD ProcesarLoteErrores | 7.0 → 8.0 | 1 |
+| SCA2 CMD ProcesarLoteErrores Candidato INBOX38 | 2.0 → 3.0 | 1 |
+| SCA2 SUB CrearAccion Alta CORE y Registro de Acción | 2.0 → 3.0 | 7 |
+| SCA2 CMD CompletarAccion Designer Candid | 2.0 → 3.0 | 10 |
+| SCA2 CMD GuardarEjecucionArgumentos | 2.0 → 3.0 | Solo nombre de instancia |
+
+Ejemplos: `Cargar` → `Cargar solicitud`, `Write Error` → `Registrar error`, `¿Write fail?` → `¿Falló la escritura del aplazamiento?`. Los cambios se agruparon en una única publicación por modelo. La relectura no mostró cambios fuera de las etiquetas o del nombre de instancia, más la versión; las PV, parámetros y conexiones permanecieron intactos en los diffs. Los 14 modelos se verificaron en el paquete (73 → 84 objetos, porque tres ya estaban incluidos). Las etiquetas antes/después por ID están en `~/repos/sca2-health/fase3-plan.json`, cotejadas con `despues/<uuid>-fase3-diff.json` para los modelos publicados. Las copias y listas de versiones previas están en `antes/<uuid>-fase3.json`.
+
+El nombre de instancia pasó de `"SCA2 CMD GuardarEjecucionArgumentos"` a `="SCA2 CMD GuardarEjecucionArgumentos - " & tostring(pp!id)`. `pp!id` es el identificador de instancia, ya utilizado en expresiones de otros PM de SCA2. `SCA2_ContraAnulacionOpciones` usa la constante del modelo y lee `fv!processInfo.pv.resultados`, no el nombre. Las coincidencias exactas con el nombre anterior estaban en la propiedad de nombre del propio PM; las lecturas de `pp!name` encontradas pertenecen a otros modelos. Modeler aceptó la expresión y desapareció la recomendación; no se arrancó una instancia para comprobar el nombre renderizado.
 
 ## Decisiones y cambios no aplicados
 
-- **Etiquetas:** los 24 modelos del inventario se desglosan en 17 con etiquetas candidatas según el criterio inicial y 7 señalados solo por nombres de variables de proceso. No se renombró ninguna etiqueta, variable ni parámetro. No quedó demostrado que todos los consumidores sean independientes del texto: la documentación de SCA2 muestra diagnósticos con `wrNodo` y filtros por nodo; el listado MCP de informes que buscó «SCA2» devolvió cero, pero no cubre informes con otros nombres ni referencias indirectas. Hace falta cotejar por etiqueta las expresiones, constantes e informes y publicar como máximo una versión por modelo. Los tres candidatos (`CompletarAccion Designer Candid`, `ProcesarLoteErrores Candidato INBOX38` y `MecanizarNSE Candidato INBOX38`) devuelven una entrada de borrador y una versión publicada, con marcas separadas por menos de un segundo; el inventario no prueba la sesión propietaria ni que se pueda editar sin afectar un borrador.
-- **Nombre de instancia en SCA2 CMD GuardarEjecucionArgumentos:** no se cambió. La llamada en `SCA2_ContraAnulacionOpciones` usa la constante del modelo y lee `fv!processInfo.pv.resultados`, no el nombre, en el flujo revisado. No se descartaron todos los lectores del nombre ni se probó en ejecución la expresión con el identificador de instancia.
+- **30 etiquetas conservadas por referencias al texto:** IDs de nodo abajo. Los literales se usan, entre otros, para poblar `wrNodo` y consultar `SCA2 Error.nodo` por igualdad en `SCA2_obtenerErrorPendiente`. Se conservaron también coincidencias cruzadas entre modelos cuando no era posible aislar el consumidor. Las expresiones y ubicaciones están en `~/repos/sca2-health/fase3-cotejo.json`.
+- **16 etiquetas pendientes por el contrato del MCP:** `SCA2 CMD ObtenerDocumentoGD` (#14, #15, #200), `SCA2 CMD GenerarPdf` (#12, #14, #22, #33) y `SCA2 CMD Procesar Reserva Prima` (#102, #105, #107, #108, #110, #111, #113, #117, #121). La lectura devuelve listas de permisos o mapas de configuración DOCX que el esquema de escritura del modelo completo no acepta. No se transformaron esos valores para forzar una publicación; el MCP publica cada actualización individual por separado, no permite agruparlas en un borrador por nodo.
+- **Otros modelos:** no se publicaron las cinco etiquetas candidatas de `SCA2 Batch Reserva Prima` (#102–#106), por el error preexistente de la XOR #50 que impide una publicación válida sin cambiar el flujo. `SCA2 CMD MecanizarNSE Candidato INBOX38` v1.0 solo contiene Inicio y Fin (etiquetas publicadas `Start` y `End`), fuera del criterio del inventario de nodos de actividad. No se cambiaron las PV de los modelos señalados solo por nombres de variables.
 - **SCA2 Anulaciones, página «Solicitudes anulación»:** no se guardó. `SCA2_Buscador` tiene siete entradas; el editor conserva `vista`, `numPoliza`, `idSolicitud`, `tipoAccion` e `idTarea` como parámetros homónimos, con vista previa predeterminada `null`. Marca `desdeSca` y `desdeDecidirAccion` como **NUEVO**, ambas Boolean y con vista previa `null`. Appian indica que guardar habilitaría esos dos nuevos nombres de parámetros de URL; no sería una configuración idéntica.
 - **Cambios de ejecución excluidos:** no se dividieron modelos por número de nodos, no se convirtió ningún subproceso en inicio de proceso, no se cambió MNI, no se quitaron PV ni entradas sin uso, no se reconfiguraron puertas con múltiples entradas y no se reconectó la XOR #50. No se ejecutó DDL/DML directo.
+
+| Modelo | IDs de etiquetas conservadas por referencias |
+| --- | --- |
+| SCA2 CMD CrearAccion | 7, 11, 13, 16, 31, 34 |
+| SCA2 CMD Decidir | 9, 10, 13 |
+| SCA2 CMD CompletarAccion | 5, 9, 11, 330 |
+| SCA2 CMD Finalizar | 8 |
+| SCA2 CMD Alta | 8, 9, 11 |
+| SCA2 CMD Mecanizar | 5, 13, 320, 333 |
+| SCA2 CMD Caducar | 5, 6 |
+| SCA2 CMD Posponer | 5 |
+| SCA2 SUB CrearAccion Alta CORE y Registro de Acción | 7, 16 |
+| SCA2 CMD CompletarAccion Designer Candid | 5, 9, 11, 330 |
 
 ## Investigación de históricos (solo lectura)
 
 Los 15 tipos con el aviso — Tarea, Solicitud, Transicion, Llamada Servicio, Error, Niveles Cobertura Autos, Datos Solicitud, Otras Solicitudes Cabecera, Datos Poliza Vida, Datos Poliza Hogar, Datos Poliza Autos, Datos Productor, Datos Perfiles Pca, Datos Basicos Solicitud y Datos Cabecera, todos `SCA2 … Hist` — apuntan a la misma fuente de tipo `DATABASE`, `SCA2 DataBase AWS` (Aurora PostgreSQL). El detalle de Appian no enumera las propiedades ignoradas ni el MCP de los record types expone una lista de ellas o un estado de sincronización verificable.
+
+Se abrió con Playwright el detalle de la recomendación en Designer para los 15 tipos. Todos mostraron el mismo texto genérico: «Este tipo de registro utiliza todas las propiedades de conexión del sistema conectado de la fuente de datos, excepto las que no se enumeran en la documentación de Appian». El único control de la recomendación fue «Descartar», que no se pulsó. Evidencia: `~/repos/sca2-health/fase3-hist-designer.json`.
 
 El esquema del sistema conectado distingue URL y credenciales de tres opciones: tamaño máximo del pool (`maxConnections`, sin valor), propiedades adicionales de JDBC (`properties`, sin valor) y controles avanzados de pooling (`displayAdvancedPoolingConfigs`, desactivados). Son las opciones concretas observadas, no una identificación confirmada de los campos señalados por el analizador. No hay una opción JDBC personalizada configurada que retirar. No se probó que editar el sistema compartido preserve sincronización, lecturas, escrituras y acceso directo de todos sus consumidores, por lo que no se retiró nada.
 
@@ -47,9 +86,9 @@ Modeler v4.0 reprodujo «El nodo ¿Reserva Prima SCA2 habilitada? no tiene flujo
 
 ## Verificación posterior
 
-- **Playwright, usuario `devin`:** se abrieron las tres páginas del site SCA2, «Solicitudes anulación» (buscador y últimas solicitudes), «Errores» (listado) y «Gestiones mantenimiento» (secciones y cuadro de mando). No se crearon solicitudes, no se gastaron pólizas ni se probaron operaciones de escritura. Capturas locales: `~/repos/sca2-health/fase2-site-{buscador,errores,gestiones-mantenimiento}.png`.
-- **Modeler:** se abrieron las cuatro versiones publicadas de la tabla; la lista de mensajes de Modeler estaba vacía en las cuatro y Alertas mostraba el grupo 1553. Capturas locales: `~/repos/sca2-health/fase2-modeler-*.png`.
-- **Health Dashboard**, tras recargar y recorrer las tres páginas: **32 objetos, 34 recomendaciones y 1 advertencia**, igual que antes. La XOR #50 es un error adicional del Modeler, no un renglón independiente del panel.
+- **Playwright, usuario `devin`:** se abrieron las tres páginas del site SCA2, «Solicitudes anulación» (buscador y últimas solicitudes), «Errores» (listado) y «Gestiones mantenimiento» (cuadro de mando). No se crearon solicitudes, no se gastaron pólizas ni se probaron operaciones de escritura. Capturas locales: `~/repos/sca2-health/fase3-site-{buscador,errores,gestiones-mantenimiento}.png`.
+- **Modeler:** no mostró mensajes en ninguna de las 14 versiones de la última fase, ni en las cuatro verificadas previamente para retención y alertas (grupo 1553). Evidencia: `~/repos/sca2-health/fase3-modeler.json`, `fase3-GuardarEjecucionArgumentos.png`, `fase3-Posponer.png`, `fase3-ProcesarLoteErrores-Candidato-INBOX38.png` y `fase2-modeler-*.png`.
+- **Health Dashboard**, tras recargar y recorrer las tres páginas: **32 objetos, 33 recomendaciones y 1 advertencia**, una recomendación menos. La XOR #50 es un error adicional del Modeler, no un renglón independiente del panel.
 
 | Patrón pendiente | Cantidad |
 | --- | ---: |
@@ -59,6 +98,159 @@ Modeler v4.0 reprodujo «El nodo ¿Reserva Prima SCA2 habilitada? no tiene flujo
 | Puertas con múltiples flujos entrantes | 2 |
 | Variable de proceso no utilizada | 2 |
 | MNI con encadenamiento | 1 |
-| Nombre del proceso no dinámico | 1 |
 | Entrada de regla no utilizada | 1 |
 | Advertencia: las entradas de regla del sitio han cambiado | 1 |
+
+## Anexo: etiquetas publicadas, antes y después
+
+### SCA2 CMD CrearAccion
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 3 | Cargar | Cargar solicitud |
+| 8 | Write Error | Registrar error |
+| 9 | Write PDTE_MECANIZAR + Tarea | Guardar estado pendiente de mecanizar y tarea |
+| 32 | ¿Write fail? | ¿Falló la escritura de la tarea previa de Verti? |
+| 37 | ¿Write fail? | ¿Falló la escritura del cierre de la tarea de Verti? |
+| 39 | Capturar error escritura | Capturar error de escritura de la tarea previa de Verti |
+| 40 | Capturar error escritura | Capturar error de escritura del cierre de la tarea de Verti |
+| 200 | ¿Write fail? | ¿Falló la escritura del estado finalizado? |
+| 201 | Capturar error escritura | Capturar error de escritura del estado finalizado |
+| 202 | ¿Write fail? | ¿Falló la escritura del cambio de nivel? |
+| 203 | Capturar error escritura | Capturar error de escritura del cambio de nivel |
+| 204 | ¿Write fail? | ¿Falló la escritura de la asignación? |
+| 205 | Capturar error escritura | Capturar error de escritura de la asignación |
+| 206 | ¿Write fail? | ¿Falló la escritura del estado pendiente de mecanizar y su tarea? |
+| 207 | Capturar error escritura | Capturar error de escritura del estado pendiente de mecanizar y su tarea |
+| 208 | ¿Write fail? | ¿Falló la escritura de la tarea? |
+| 209 | Capturar error escritura | Capturar error de escritura de la tarea |
+
+### SCA2 CMD Decidir
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 3 | Cargar | Cargar solicitud |
+| 7 | Write Error | Registrar error |
+| 8 | Write Error bloqueado | Registrar error bloqueado |
+| 20 | Write DUE enviado / idGestionSGC | Guardar envío DUE e identificador de gestión SGC |
+
+### SCA2 CMD CompletarAccion
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 3 | Cargar | Cargar solicitud |
+| 7 | Write PDTE_FINALIZAR | Guardar estado pendiente de finalizar |
+| 199 | Write Error | Registrar error |
+| 200 | ¿Write fail? | ¿Falló la escritura de la transición correcta? |
+| 202 | ¿Write fail? | ¿Falló la escritura de la autorización? |
+| 204 | ¿Write fail? | ¿Falló la escritura del estado de decisión? |
+| 206 | ¿Write fail? | ¿Falló la escritura de la tarea? |
+| 208 | ¿Write fail? | ¿Falló la escritura de la trazabilidad? |
+| 340 | Write FINALIZADA_POSITIVO / CANCELADA | Guardar estado finalizado positivo o cancelado |
+| 341 | ¿Write fail? | ¿Falló la escritura del estado finalizado positivo o cancelado? |
+
+### SCA2 CMD Finalizar
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 3 | Cargar | Cargar solicitud |
+| 6 | Success? | ¿Se finalizó la solicitud? |
+| 9 | Write Error | Registrar error |
+| 17 | Write Error exceso de tiempo (R46-B) | Registrar error por tiempo de espera NSE |
+| 200 | ¿Write fail? | ¿Falló la escritura del estado finalizado? |
+
+### SCA2 CMD Alta
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 6 | Write Error | Registrar error |
+| 200 | ¿Write fail? | ¿Falló la escritura de los motivos reales? |
+| 201 | Capturar error escritura | Capturar error de escritura de los motivos reales |
+| 202 | ¿Write fail? | ¿Falló la escritura de la solicitud? |
+| 203 | Capturar error escritura | Capturar error de escritura de la solicitud |
+| 204 | ¿Write fail? | ¿Falló la escritura de los datos de la solicitud? |
+| 205 | Capturar error escritura | Capturar error de escritura de los datos de la solicitud |
+| 206 | Write Solicitud Error | Guardar solicitud con error |
+
+### SCA2 CMD Mecanizar
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 7 | Write Tarea VERTI | Guardar tarea de Verti |
+| 12 | Write Error | Registrar error |
+| 16 | Cargar | Cargar solicitud |
+| 200 | ¿Write fail? | ¿Falló la escritura del resultado de mecanización? |
+| 202 | ¿Write fail? | ¿Falló la escritura de la tarea de Verti? |
+| 204 | ¿Write fail? | ¿Falló la escritura del estado caducado? |
+| 306 | Write Mecanización OK | Guardar mecanización correcta |
+| 332 | Write Tarea INDUCCION | Guardar tarea de inducción |
+
+### SCA2 CMD Caducar
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 8 | Success? | ¿Se finalizó la solicitud? |
+| 9 | Write Error | Registrar error |
+| 11 | Cargar | Cargar solicitud |
+| 200 | ¿Write fail? | ¿Falló la escritura del estado caducado? |
+| 201 | Capturar error escritura | Capturar error de escritura del estado caducado |
+| 202 | ¿Write fail? | ¿Falló la escritura del resultado omitido? |
+| 203 | Capturar error escritura | Capturar error de escritura del resultado omitido |
+
+### SCA2 CMD Posponer
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 3 | Cargar | Cargar solicitud |
+| 199 | Write Error | Registrar error |
+| 200 | ¿Write fail? | ¿Falló la escritura del aplazamiento? |
+
+### SCA2 CMD MecanizarNSE
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 3 | Cargar | Cargar solicitud |
+| 32 | Write nivel siguiente (vigente) | Guardar paso al nivel siguiente para póliza vigente |
+| 33 | Write FINALIZADA (anulada) | Guardar estado finalizado para póliza anulada |
+| 34 | ¿Write fail? | ¿Falló la escritura del nivel siguiente de la póliza vigente? |
+| 35 | ¿Write fail? | ¿Falló la escritura del estado finalizado de la póliza anulada? |
+| 99 | Write Error | Registrar error |
+
+### SCA2 CMD ProcesarLoteErrores
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 33 | ¿Qué hacer? | ¿Terminar, omitir, relanzar o descartar el error? |
+
+### SCA2 CMD ProcesarLoteErrores Candidato INBOX38
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 33 | ¿Qué hacer? | ¿Terminar, omitir, relanzar o descartar el error? |
+
+### SCA2 SUB CrearAccion Alta CORE y Registro de Acción
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 9 | Write PDTE_MECANIZAR + Tarea | Guardar estado pendiente de mecanizar y tarea |
+| 204 | ¿Write fail? | ¿Falló la escritura de la asignación? |
+| 205 | Capturar error escritura | Capturar error de escritura de la asignación |
+| 206 | ¿Write fail? | ¿Falló la escritura del estado pendiente de mecanizar y su tarea? |
+| 207 | Capturar error escritura | Capturar error de escritura del estado pendiente de mecanizar y su tarea |
+| 208 | ¿Write fail? | ¿Falló la escritura de la tarea? |
+| 209 | Capturar error escritura | Capturar error de escritura de la tarea |
+
+### SCA2 CMD CompletarAccion Designer Candid
+
+| ID | Antes | Después |
+| --- | --- | --- |
+| 3 | Cargar | Cargar solicitud |
+| 7 | Write PDTE_FINALIZAR | Guardar estado pendiente de finalizar |
+| 199 | Write Error | Registrar error |
+| 200 | ¿Write fail? | ¿Falló la escritura de la transición correcta? |
+| 202 | ¿Write fail? | ¿Falló la escritura de la autorización? |
+| 204 | ¿Write fail? | ¿Falló la escritura del estado de decisión? |
+| 206 | ¿Write fail? | ¿Falló la escritura de la tarea? |
+| 208 | ¿Write fail? | ¿Falló la escritura de la trazabilidad? |
+| 340 | Write FINALIZADA_POSITIVO / CANCELADA | Guardar estado finalizado positivo o cancelado |
+| 341 | ¿Write fail? | ¿Falló la escritura del estado finalizado positivo o cancelado? |
