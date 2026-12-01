@@ -403,3 +403,26 @@ El lanzador guardó `valido: true`, **219 filas, 0 abiertas**, `idsBloqueados: [
 No quedaron instancias abiertas, pausadas o con error en los tres modelos del lote. El monitor general de SCA2 sí mostró **2 errores de proceso sin resolver en las últimas 24 horas**, ambos ajenos al traspaso: `SCA2 CMD Encolar Caducidad TM` v3.0 (`17635149`, 25/11 12:27 CET; incompatibilidad de tipos en `difference` al seleccionar candidatas) y v2.0 (`269268287`, 25/11 12:26 CET; índice `id` no válido sobre una lista de variantes al leer pendientes). Aparecen en la vista filtrada por pausas y el historial devuelve `ACTIVE` con error para ambas. No se cancelaron ni reintentaron: no se comprobó que cancelarlas carezca de efectos secundarios.
 
 Comprobación de solo lectura, sin lanzar procesos manualmente ni cambiar datos. Evidencia en `~/sca2-respaldos/2026-11-26-lote.json`, `2026-11-26-encolar.log` y las capturas `2026-11-26-monitor-*-sca2.png`.
+
+### Recuperación en TEST de los lotes del 29 y 30/11/2026
+
+En `16613934` y `17656843` (traspaso v9.0), Sync y el post-check de **SCA2 Solicitud** terminaron. Al avanzar a `cursorSync=1001`, ambos volvieron al XOR por su segunda entrada y no llegaron a preparar la siguiente tabla. La [documentación de Appian sobre XOR](https://docs.appian.com/suite/help/26.4/XOR_Node.html) explica por qué una segunda entrada puede quedar esperando. El borrador usa una tarea común antes del XOR en cada tabla para que la preparación y el retorno del bucle lleguen al XOR por la misma entrada. Mantiene el criterio A, las 34 retenidas fuera y el límite de 1000 claves por página.
+
+El cotejo de DBeaver TEST (INBOX-99) confirmó **286 claves exactas en Hist y 0 filas vivas** en las 15 parejas, sin faltantes, sobrantes ni claves de otras solicitudes.
+
+| Instancia | Claves del manifiesto | Solicitudes archivadas |
+|---|---:|---|
+| `16613934` | 140 | `15788328`, `15788329`, `15788330`, `15788332`, `15788337`, `15788338`, `15788344`, `15788355`, `15788365`, `15788366` |
+| `17656843` | 146 | `15788380`, `15788382`, `15788385`, `15788386`, `15788387`, `15788455`, `15788501`, `15788502`, `15788546`, `15788560` |
+
+Sin volver a llamar al procedimiento, la sonda de recuperación `537729598` terminó `COMPLETED`: **11 Sync para las 266 claves pendientes** y **12 post-checks sin claves visibles** (las 286 claves de los 20 expedientes, incluidas las 20 de Solicitud que ya se habían sincronizado). Las otras tres tablas no tenían claves. Se eliminó el PM temporal.
+
+Después del post-check quedaron `CANCELLED` los dos traspasos, sus lanzadores `11368072` y `537723211`, y los simuladores padre `11368071` y `537723203`, que aún estaban esperando. La lectura de los tres modelos no devolvió instancias abiertas, pausadas o con error. No se modificaron los procesos de Caducidad. El simulador publicado **v8.0** sigue terminando tras el resumen, sin ejecutar el lanzador; no se modificó ni se lanzó un lote real.
+
+**Pruebas del borrador, sin escritura de datos de negocio.** En Appian, ambos manifiestos reales terminaron `VERIFICADA` (12 páginas cada uno); el vacío terminó `SIN_TRASLADO` (0 páginas), y el incompleto terminó en `ERROR` controlado (0 páginas). Con un manifiesto sintético válido, la sonda recorrió las 15 tablas y completó 29 páginas: una de Solicitud y dos en cada tabla hija. La sonda sustituyó el procedimiento, el Sync y el envío de alertas por dobles; se eliminó tras las pruebas.
+
+**Publicación pendiente.** El lanzador aún necesita verificar el bloqueo de un nuevo lote y la alerta de no finalización a SCA2 Alertas. El informe existente `590366` no basta para el bloqueo: devolvió con `c1=3` las tres instancias del traspaso que el monitor ya confirmaba como canceladas, por lo que usarlo tal cual podría impedir un nuevo lote sin que haya otro abierto. No se publicaron los borradores (en TEST siguen el traspaso v10.0 y el lanzador v4.0). Tampoco se modificó el paquete: el inventario accesible de SCA2 no devolvió ninguno que ya incluya ambos modelos.
+
+**Sitio operativo con `devin`.** Las tres solicitudes de la muestra (`15788328`, `15788380`, `15788560`) aparecen en Solicitud Hist por lectura directa. En el buscador, la validación de póliza no dejó completar la búsqueda; quedan sin comprobar por esa vía la fila única, el detalle, los documentos y el enlace directo. La Bandeja de errores mostró 0 para los tres IDs. El cuadro de mando cargó sus nueve indicadores, con 468 solicitudes para el 25/08–23/11; no se tomó una línea base comparable inmediatamente antes de estos lotes. Se conservan las copias de reversión.
+
+Respaldos, manifiestos, resultados y capturas en `~/sca2-respaldos` (`recuperacion-1212-*`).
