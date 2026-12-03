@@ -61,6 +61,7 @@ exclusivamente con operaciones `get*`/`list*`. **No se ha modificado ningún obj
 ## Estado y previsión
 
 - [Planes de pruebas SCA2 para Calidad: pólizas y resultados](pruebas/Plan_pruebas_SCA2_resultados_calidad.md) — Excel de los diez planes del analista y criterio de evidencia.
+- [91 — Regresión Playwright de SCA2](91-regresion-playwright-sca2.md) — suite de consulta en Appian TEST y guía para QA.
 
 - [70 — Corrección de Decidir y relanzamiento de errores](70-correccion-decidir-relanzar.md) — diagnóstico, cambios en TEST, pruebas y pendientes.
 - [77 — Corrección de instancias paradas en Decidir](77-correccion-fallos-decidir.md) — incompatibilidad de tipos, cambio en TEST y cancelación pendiente.
