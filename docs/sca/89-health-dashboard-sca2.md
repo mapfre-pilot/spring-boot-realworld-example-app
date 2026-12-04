@@ -13,7 +13,7 @@
 
 Para cada modelo se guardaron la lectura completa y el historial de versiones antes de editar. El primer intento devolvió HTTP 409 por usar el número de versión de la lista como token de escritura. Se repitió la lectura y se usó el `versionId` devuelto por la lectura del modelo actual. La relectura de las cuatro publicaciones muestra `cleanupAction: SYSTEM_DEFAULT → AUTO_DELETE` y `autoDeleteDelay: 0 → 1`, más el incremento de versión. No hay diferencias en la respuesta de nodos. La lectura MCP no devuelve el UUID del grupo de alertas; el cambio de destinatario se verificó por separado en las versiones publicadas en Modeler. No se provocaron fallos ni se comprobó la entrega.
 
-Los cuatro modelos no estaban en el paquete **SCA2 Caducidad TM 27-11-2026**. Se añadieron y se releyó el paquete: **69 → 73 objetos**. Copias y diffs: `~/repos/sca2-health/antes/<uuid>.json`, `despues/<uuid>.json` y `despues/<uuid>-diff.json`; ambas carpetas contienen también la lectura del paquete. No se editó ni publicó `SCA2 CMD ArchivoHistoricoNocturno`.
+Los cuatro modelos no estaban en el paquete **SCA2 Caducidad TM 27-11-2026**. Se añadieron y se releyó el paquete: **69 → 73 objetos**. Copias y diffs: `~/repos/sca2-health/antes/<uuid>.json`, `despues/<uuid>.json` y `despues/<uuid>-diff.json`; ambas carpetas contienen también la lectura del paquete. En esa fase no se editó ni publicó `SCA2 CMD ArchivoHistoricoNocturno`.
 
 ### Entorno autorizado
 
@@ -43,6 +43,25 @@ Se cotejaron las expresiones y los valores de **35 PM SCA2** (706 nodos publicad
 Ejemplos: `Cargar` → `Cargar solicitud`, `Write Error` → `Registrar error`, `¿Write fail?` → `¿Falló la escritura del aplazamiento?`. Los cambios se agruparon en una única publicación por modelo. La relectura no mostró cambios fuera de las etiquetas o del nombre de instancia, más la versión; las PV, parámetros y conexiones permanecieron intactos en los diffs. Los 14 modelos se verificaron en el paquete (73 → 84 objetos, porque tres ya estaban incluidos). Las etiquetas antes/después por ID están en `~/repos/sca2-health/fase3-plan.json`, cotejadas con `despues/<uuid>-fase3-diff.json` para los modelos publicados. Las copias y listas de versiones previas están en `antes/<uuid>-fase3.json`.
 
 El nombre de instancia pasó de `"SCA2 CMD GuardarEjecucionArgumentos"` a `="SCA2 CMD GuardarEjecucionArgumentos - " & tostring(pp!id)`. `pp!id` es el identificador de instancia, ya utilizado en expresiones de otros PM de SCA2. `SCA2_ContraAnulacionOpciones` usa la constante del modelo y lee `fv!processInfo.pv.resultados`, no el nombre. Las coincidencias exactas con el nombre anterior estaban en la propiedad de nombre del propio PM; las lecturas de `pp!name` encontradas pertenecen a otros modelos. Modeler aceptó la expresión y desapareció la recomendación; no se arrancó una instancia para comprobar el nombre renderizado.
+
+### Archivo histórico nocturno: destinatarios de notificación (4/12/2026)
+
+Se publicó **v7.0** de `SCA2 CMD ArchivoHistoricoNocturno` en Designer TEST. En **Users and Groups** de **#17 «Notificar a SCA2 Alertas»** y **#24 «Avisar a SCA2 Alertas: traspaso sin finalizar»**, se sustituyó `{togroup(1553)}` por `{cons!SCA2_GRP_ALERTAS}`. La constante es de tipo Group, tiene un solo valor y apunta al mismo grupo, **SCA2 Alertas (1553)**. No se cambió el asunto ni el cuerpo de las notificaciones.
+
+El diff completo por MCP contra v6.0, cotejado también por ID de nodo, mostró estas diferencias adicionales al guardar en Designer:
+
+- En **#12 «Traspasar y verificar Sync»**, los literales de `IsSynchronous` y `ChainIntoChild` pasaron de `0` a `null`. Las expresiones siguen siendo `true()` y `false()`, respectivamente. En #17 y #24, el literal de destinatarios pasó de `[]` a `null`; Designer mantiene los cuatro campos en modo expresión, con el cambio de expresión previsto solo en los dos destinatarios.
+- Se reordenó la lista de nodos de la respuesta MCP, cambiaron coordenadas del lienzo y aparecieron campos vacíos `en_US`. No cambiaron los IDs, los tipos ni las conexiones. El **AND #23 «Traspaso y vigilancia del plazo»** no se editó: solo presenta esas diferencias de coordenadas e idioma. Modeler sigue mostrando el error preexistente de que el AND no tiene ninguna regla; no se añadieron reglas ni se modificó la bifurcación.
+
+**Evidencia de v6.0.** En la instancia `15615518` del 4/12, el hijo `11386144` terminó a las **04:31:08.360 CET**, con `errorCount=0` y `estadoSync=VERIFICADA`. El #12 esperó al hijo pese al literal `0`: terminó y dio paso a la XOR #13 a las **04:31:09.610 CET**. La instancia quedó `COMPLETED` y el temporizador de aviso se canceló sin ejecutar el #24. Esto verifica la ruta de éxito en v6.0, no la de v7.0 ni la entrega de alertas.
+
+**Paquete y horario.** El UUID del modelo sigue incluido en **SCA2 Caducidad TM 27-11-2026** y v7.0 es su última versión publicada. El disparo diario de las **04:30 Europe/Madrid** sigue en `Temporizador_1` de `SCA2 CMD SimularArchivoHistorico` v9.0, con `pm!timezone`. Su subproceso #9 sigue apuntando al mismo modelo lanzador. Este no tiene temporizador de inicio propio; su espera interna #22 de **30 minutos** es idéntica en v6.0 y v7.0.
+
+**Decisión y comprobación pendiente.** Se mantiene v7.0. Queda pendiente verificar la ejecución programada del **5/12/2026 a las 04:30 Europe/Madrid**: confirmar que el lanzador ejecuta v7.0 y, si el lote llega al #12, que este espera al hijo, verifica Sync y cancela la espera de aviso al finalizar correctamente. No se inició un proceso manual ni se forzó una alerta.
+
+**Vuelta atrás.** Si hiciera falta, en Modeler: **Archivo → Versiones… → seleccionar v6.0 → Cargar → Guardar y publicar**. Se publicaría el contenido anterior como una versión nueva, no se borraría v7.0. Cotejar por MCP con la copia de v6.0, porque Designer puede volver a normalizar campos al guardar.
+
+**Evidencia:** en `~/repos/sca2-health/`, copia `antes/0001f0c1-8304-8000-dbf6-7f0000014e7a-notificaciones-v6.json`, diff `nocturno-publicacion-resultado.json`, historial de la ejecución `nocturno-and-evidencia.json` y capturas `nocturno-v6-antes-nodo-{17,24}.png` y `nocturno-despues-nodo-{17,24}.png`.
 
 ## Decisiones y cambios no aplicados
 
