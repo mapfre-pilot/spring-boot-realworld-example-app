@@ -1,0 +1,20 @@
+--- a/SCA2_DetalleSolicitud.sail
++++ b/SCA2_DetalleSolicitud.sail
+@@ -2157,8 +2157,15 @@
+                       if(
+                         tointeger(
+                           a!defaultValue(
+-                            index(local!itemAccion, "nivel", null),
+-                            index(local!est, "nivelIntervencion", 1)
++                            if(
++                              local!esCA,
++                              index(local!gestionCA, "nivelIntervencion", null),
++                              null
++                            ),
++                            a!defaultValue(
++                              index(local!itemAccion, "nivel", null),
++                              index(local!est, "nivelIntervencion", 1)
++                            )
+                           )
+                         ) > 1,
+                         local!nuumaRetomada,
