@@ -1,0 +1,143 @@
+--- a/SCA2_Buscador.sail
++++ b/SCA2_Buscador.sail
+@@ -1,4 +1,5 @@
+ a!localVariables(
++  local!refrescoListado: 0,
+   local!pagingInfo: a!pagingInfo(
+     startIndex: 1,
+     batchSize: 10,
+@@ -253,7 +254,7 @@
+       a!defaultValue(index(fv!item, "COD_INT", null), "")
+     )
+   ),
+-  local!solsCliente: if(
++  local!solsCliente: a!refreshVariable(value: if(
+     a!isNullOrEmpty(local!codsCliente),
+     {},
+     a!flatten(
+@@ -275,7 +276,7 @@
+         )
+       )
+     )
+-  ),
++  ), refreshOnVarChange: local!refrescoListado),
+   local!polizasCliente: a!forEach(
+     items: a!flatten(local!solsCliente),
+     expression: tostring(
+@@ -290,7 +291,7 @@
+     )
+   ),
+   /* Paridad SCA_BuscarSolicitudClientePoliza: CORE devuelve también las solicitudes históricas y las creadas en SCA */
+-  local!solsCore: if(
++  local!solsCore: a!refreshVariable(value: if(
+     a!isNotNullOrEmpty(local!fPolizaBusq),
+     a!flatten(
+       index(
+@@ -308,7 +309,7 @@
+       a!flatten(local!solsCliente),
+       {}
+     )
+-  ),
++  ), refreshOnVarChange: local!refrescoListado),
+   local!dummy,
+   local!pilotoActivo: rule!SCA2_pilotoHabilitado(usuario: loggedInUser()),
+   local!mixta: and(
+@@ -359,13 +360,16 @@
+     "nuuma",
+     null
+   ),
+-  local!ultimasGestionesListado: if(
+-    a!isNullOrEmpty(local!nuumaListado),
+-    {},
+-    a!defaultValue(
+-      rule!SCA2_consultarUltimaGestionREST(nuuma: local!nuumaListado),
+-      {}
+-    )
++  local!ultimasGestionesListado: a!refreshVariable(
++    value: if(
++      a!isNullOrEmpty(local!nuumaListado),
++      {},
++      a!defaultValue(
++        rule!SCA2_consultarUltimaGestionREST(nuuma: local!nuumaListado),
++        {}
++      )
++    ),
++    refreshOnVarChange: local!refrescoListado
+   ),
+   local!idsUltimasGestiones: if(
+     local!esListadoInicial,
+@@ -533,7 +537,7 @@
+       )
+     )
+   ),
+-  local!histProbe: a!queryRecordType(
++  local!histProbe: a!refreshVariable(value: a!queryRecordType(
+     recordType: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist',
+     filters: rule!SCA2_FiltroHistSinSolapamiento_HistPiloto(
+       tipoHist: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist',
+@@ -692,8 +696,8 @@
+     },
+     pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
+     fetchTotalCount: false
+-  ),
+-  local!q: if(
++  ), refreshOnVarChange: local!refrescoListado),
++  local!q: a!refreshVariable(value: if(
+     a!isNullOrEmpty(local!histProbe.data),
+     a!localVariables(
+       local!filtrosLote: a!queryLogicalExpression(
+@@ -1542,7 +1546,7 @@
+         totalCount: local!live.totalCount + local!qHist.totalCount
+       )
+     )
+-  ),
++  ), refreshOnVarChange: local!refrescoListado),
+   local!idsSca2: touniformstring(
+     a!forEach(
+       items: index(local!q, "data", {}),
+@@ -2033,14 +2037,37 @@
+                     ),
+                     a!cardLayout(
+                       contents: {
+-                        a!richTextDisplayField(
+-                          labelPosition: "COLLAPSED",
+-                          value: a!richTextItem(
+-                            text: "Últimas solicitudes gestionadas",
+-                            size: "MEDIUM",
+-                            color: cons!SCA2_VAL_COLOR_NEGRO,
+-                            style: "STRONG"
+-                          )
++                        a!sideBySideLayout(
++                          items: {
++                            a!sideBySideItem(
++                              item: a!richTextDisplayField(
++                                labelPosition: "COLLAPSED",
++                                value: a!richTextItem(
++                                  text: "Últimas solicitudes gestionadas",
++                                  size: "MEDIUM",
++                                  color: cons!SCA2_VAL_COLOR_NEGRO,
++                                  style: "STRONG"
++                                )
++                              )
++                            ),
++                            a!sideBySideItem(
++                              item: a!buttonArrayLayout(
++                                buttons: a!buttonWidget(
++                                  label: "Refrescar",
++                                  saveInto: a!save(
++                                    local!refrescoListado,
++                                    local!refrescoListado + 1
++                                  ),
++                                  width: "MINIMIZE",
++                                  color: "SECONDARY",
++                                  size: "SMALL"
++                                ),
++                                align: "END"
++                              ),
++                              width: "MINIMIZE"
++                            )
++                          },
++                          alignVertical: "MIDDLE"
+                         ),
+                         a!columnsLayout(
+                           columns: {
