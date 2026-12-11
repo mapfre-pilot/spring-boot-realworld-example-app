@@ -2,7 +2,7 @@
 
 Implementado en **SCA2 TEST**, en Gestiones mantenimiento → Variables de la aplicación. Es una pantalla nueva de SCA2; no cambia SCA, SCAC ni CORE. Se descartó el script de catálogo e histórico: el almacenamiento y la auditoría son las constantes y sus versiones en Appian. No hay que ejecutar SQL.
 
-Este documento recoge el catálogo inicial. Véanse las ampliaciones de [DNI obligatorio](86-dni-opcional-sca2.md) y [URLs de navegación](87-urls-navegacion-mantenimiento.md).
+Este documento recoge el catálogo inicial. Véanse las ampliaciones de [DNI obligatorio](86-dni-opcional-sca2.md) y [URLs de navegación](87-urls-navegacion-mantenimiento.md), y la [retirada del ajuste de token API Clients](94-autenticacion-api-clients-cmp.md).
 
 ## Catálogo inicial
 
