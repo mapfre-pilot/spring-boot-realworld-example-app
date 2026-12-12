@@ -55,8 +55,10 @@ export const test = sessionTest.extend<{ sca2: ReadOnlySCA2 }>({
     }, { scope: 'worker' }] as const,
     page: async ({ browser }, use, testInfo) => {
       const path = testInfo.tags.includes('@convivencia') ? paths.convivencia : paths.buscador;
-      const tabs = browser.contexts().flatMap(context => context.pages()).filter(page =>
-        page.url() === baseURL + path);
+      const tabs = browser.contexts().flatMap(context => context.pages()).filter(page => {
+        const url = new URL(page.url());
+        return url.origin === baseURL && url.pathname === path;
+      });
       if (tabs.length !== 1) throw new Error(`Deja abierta una sola pestaña autenticada en ${path}.`);
       const page = tabs[0];
       const video = testInfo.outputPath('chrome.webm');
