@@ -1,6 +1,6 @@
 # Regresión de SCA2 en Playwright — guía para QA
 
-Esta suite comprueba el site nativo de SCA2 en **Appian TEST** después de cada despliegue. No sustituye el plan funcional de 203 casos: comprueba la navegación y el listado, sin tramitar solicitudes.
+Esta suite de **Appian TEST** tiene dos bloques: consultas sin gastar pólizas y recorridos completos asistidos antes de subir. No sustituye el plan funcional de 203 casos ni automatiza las decisiones de negocio.
 
 ## 1. Preparar Playwright
 
@@ -44,14 +44,18 @@ El script abre Chrome y selecciona **SSO Mapfre NO PRO**. Completa tú el inicio
 ## 3. Ejecutar y consultar resultados
 
 ```sh
-npm test                            # Suite completa
+npm test -- --grep '@bloque1'         # Consultas, no gasta pólizas
 npm test -- --grep '@smoke'           # Comprobación rápida
 npm test -- --grep '@buscador|@errores'
 npm test -- --list                   # Inventario sin acceder a TEST
 npm run report                       # Informe de la última ejecución
 ```
 
-También puedes filtrar por `@cuadro`, `@mantenimiento`, `@permisos` y `@sso`. No ejecutes dos cuentas a la vez en la misma carpeta: sus informes se sobrescriben. El informe HTML está en `playwright-report/index.html`; conserva la carpeta completa. Para diagnóstico, Playwright conserva traza, captura y vídeo de los fallos en `test-results/`. Esos artefactos pueden contener datos de TEST o detalles del navegador: revísalos antes de compartirlos y limita su acceso.
+También puedes filtrar por `@cuadro`, `@mantenimiento`, `@permisos` y `@sso`. Cada caso que abre la aplicación graba vídeo y adjunta una captura final y el balance de consola/red. No ejecutes dos cuentas a la vez en la misma carpeta: sus informes se sobrescriben. El informe HTML está en `playwright-report/index.html`; conserva la carpeta completa. Esos artefactos pueden contener datos de TEST: revísalos antes de compartirlos y limita su acceso.
+
+Para comprobar altas nuevas de errores por caso en el Bloque 1, configura `SCA2_MCP_TEST` con la ruta absoluta al launcher STDIO de Appian Dev MCP TEST aprobado por el equipo. Se fuerza TEST y modo `readonly` y solo se usa `listRecordData`. Una variación de `SCA2 Error` es global; no prueba que la haya producido el caso. Si no hay MCP, el informe lo indica y no acredita ese control. No hay tramites que contrastar con CORE en este bloque.
+
+Para TASK-95 ejecuta con el operador SSO y pasa en `SCA2_CORE_ULTIMAS` los IDs separados por comas de la consulta de CORE para el mismo NUUMA, cruzados con los records activo/histórico y el ámbito del listado. No pulses Buscar con una póliza real. Para TASK-102 verifica primero por MCP que JJGONZ2 no pertenece a `SCA2 Piloto`, usa su sesión y `SCA2_NO_PILOTO=1`. En una estación donde Playwright no encuentre Chrome, `CHROME_EXECUTABLE` permite indicar el binario de escritorio.
 
 **Octane:** usa `test-results/junit.xml` como entrada de la integración de resultados de pruebas automatizadas del pipeline de QA (formato JUnit). Si QA usa un publicador de resultados, configúralo para recoger el XML también si Playwright falla y asociarlo al mismo build/despliegue. El informe HTML y el XML son distintos; no se importa el ZIP HTML como JUnit. La suite no envía nada a Octane por sí sola. Los IDs de la tabla son trazabilidad documental, no vinculan automáticamente las pruebas a casos manuales de Octane.
 
@@ -71,9 +75,34 @@ Referencias por **hoja + ID** de `Plan_pruebas_SCA2_resultados_calidad.xlsx`. «
 | Mantenimiento: variables | Tabla de configuración con grupo, variable, valor vigente y tipo; no abre el editor. | Sin caso directo. No cubre activar/desactivar ni conceptos funcionales de la hoja **Gestión aplicación**. |
 | Operador SSO: permisos | El buscador carga con un operador y no muestra pestañas administrativas. Se omite en básico o con perfil admin. | Sin caso directo. No comprueba la autorización para dar de alta. |
 
-## 5. Por qué es de solo lectura
+## 5. Límite del Bloque 1
 
-- Solo se navega a las tres pantallas nativas permitidas, sin parámetros de negocio. Los helpers únicamente manipulan filtros locales, paginación y la opción de menú «Variables de la aplicación». No hay clic genérico ni valores de póliza, solicitud o cliente configurables. No se usa la póliza 15788422.
+- Se navega a las tres pantallas nativas, a Inicio de ANL para cambiar fechas de Reportes y, con el control no piloto explícito, a la entrada limpia de Decidir Acción. No se pasa ninguna póliza ni se abre detalle o tarea. No se usa la póliza 15788422.
 - Durante los tests se bloquea la navegación fuera de esas pantallas, los orígenes ajenos a TEST y las rutas reconocibles de tareas, acciones, procesos, mecanización y Web APIs. Se permiten las peticiones de Appian necesarias para renderizar y filtrar SAIL (también utiliza POST para lecturas). La guarda no distingue qué reglas se ejecutan dentro de un POST SAIL ni puede interceptar llamadas servidor a servidor: no es un sustituto de revisar el SAIL antes de incorporar una vista o interacción nueva.
-- No se abre un alta, una tarea, un detalle de solicitud ni `SCA2_MecanizacionPrincipal` (abrirla escribe observaciones). El buscador por póliza/cliente y el detalle pueden consultar CORE desde el servidor. No se abren los recorridos de convivencia `/sca-site` o `/decidir-accion`: este último puede evaluar la rama piloto que consulta las últimas gestiones en CORE, incluso al entrar sin filtros. Tampoco se incluyen argumentos, gestión de conceptos ni configuración legacy que consultan servicios CORE. Sin guardar, decidir, aceptar, autorizar, finalizar, posponer, relanzar, descartar ni modificar constantes.
+- El buscador nativo y la rama piloto pueden consultar CORE en el servidor; consultar no gasta una póliza. Sin guardar, decidir, aceptar, autorizar, finalizar, posponer, relanzar, descartar ni modificar constantes.
 - Cada escenario comprueba que no ha aparecido un error SAIL con «An error occurred» o «Se ha producido un error». Ver errores históricos en la propia bandeja no cuenta como error de renderizado.
+
+## 6. Bloque 2: ejecutar un flujo asistido con una póliza reservada
+
+1. Obtén una póliza de prueba reservada para **un solo** flujo de `Polizasgeneral.xlsx` o, si no está disponible, una póliza OK de `Plan_pruebas_SCA2_resultados_calidad.xlsx` aprobada para reutilizar. **Nunca uses 15788422.** Comprueba con el MCP de TEST que CFERNA7 sigue en `SCA2 Piloto` y JJGONZ2 fuera. No cambies grupos.
+2. Antes de cualquier alta o acción, valida **esa póliza** en reglas, API clientes y CORE y que no tiene solicitud en curso. Si falla un servicio, no hay credenciales o la póliza no produce el flujo esperado, no inicies la prueba o deja el caso como no ejecutado. No fuerces la ruta ni reutilices la póliza cuando una escritura se haya enviado.
+3. Elige el nombre del caso con `npm test -- --grep '@bloque2' --list`. Prepara `.evidencias/<flujo>.antes.json` con esta estructura (reemplaza los marcadores y registra el resultado en UTC):
+
+   ```json
+   {"site":"https://mapfrespain-test.appiancloud.com","flujo":"piloto-fin-nivel1","usuario":"CFERNA7","poliza":"<reservada>","fuente":"Polizasgeneral.xlsx","comprobadoEn":"<ISO-8601 UTC>","precontroles":{"reglas":"OK","clientes":"OK","core":"OK","sinSolicitudEnCurso":true,"piloto":true}}
+   ```
+
+4. Abre el Inspector desde el escritorio con la sesión SSO del usuario correcto, no en headless. El script valida los precontroles declarados, abre Decidir Acción y pausa para que un analista haga **solo** el recorrido indicado con la póliza reservada:
+
+   ```sh
+   AUTH_MODE=sso SCA2_PROFILE=operador STORAGE_STATE=.auth/piloto.json \
+     PWDEBUG=1 SCA2_FLUJO=piloto-fin-nivel1 npm test -- --grep '@bloque2.*piloto-fin-nivel1|piloto-fin-nivel1'
+   ```
+
+5. Antes de pulsar **Resume**, consulta CORE y los records `SCA2 Error` y `SCA2 Solicitud` por el ID y desde el inicio del caso, mediante MCP TEST sin DML. Anota los resultados reales en `.evidencias/<flujo>.despues.json`. Normaliza el estado con la misma convención en los dos sistemas, conserva los códigos originales en tus notas y documenta cualquier diferencia. No rellenes «OK» a partir del resultado esperado. Para `legacy`, usa `sca2:null` únicamente si el record no existe. Deja la pantalla final visible al reanudar.
+
+   ```json
+   {"flujo":"piloto-fin-nivel1","poliza":"<reservada>","solicitud":"<id>","comprobadoEn":"<ISO-8601 UTC>","nuevosErrores":[],"core":{"solicitud":"<id>","poliza":"<reservada>","estado":"FINALIZADA_ANULACION_REALIZADA","nivel":1},"sca2":{"solicitud":"<id>","poliza":"<reservada>","estado":"FINALIZADA_ANULACION_REALIZADA","nivel":1},"decisionNivel2":"FIN"}
+   ```
+
+   En `contra-positivo` y `contra-negativo`, añade `argumentosCORE` (lista de códigos activos y ejecutados de la gestión en CORE), `argumentosConsulta` (lista equivalente en la interfaz) y `nuumaVacioComoGuion`. En `posponer`, añade `gestionesSGC3` (debe ser 1). Para `autorizacion`, usa `SCA2_APPROVER_STATE=.auth/no-piloto.json` con la sesión de JJGONZ2 y añade `"autorizador":"JJGONZ2"` a los precontroles como campo del objeto raíz: con CFERNA7 deja la solicitud pendiente de autorización y reanuda para hacer la acción y completar las evidencias desde la segunda sesión. Las consultas CORE y la interacción de negocio del Bloque 2 son manuales; Playwright verifica el formato/coherencia del contraste y registra la sesión. Un flujo omitido o una comprobación no disponible no es un pase.

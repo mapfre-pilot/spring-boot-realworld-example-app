@@ -1,10 +1,12 @@
 import { test as base, expect, type BrowserContext } from '@playwright/test';
 import { authMode, baseURL, paths, storagePath } from './settings.ts';
 import { guardRequests, ReadOnlySCA2 } from './read-only.ts';
+import { observeBrowser } from './observations.ts';
+import { snapshotErrors } from './records.ts';
 
 type Storage = Awaited<ReturnType<BrowserContext['storageState']>>;
 
-export const test = base.extend<{ sca2: ReadOnlySCA2 }, { appianState: Storage | string }>({
+export const sessionTest = base.extend<{}, { appianState: Storage | string }>({
   appianState: [async ({ browser }, use) => {
     if (authMode === 'sso') {
       await use(storagePath);
@@ -37,12 +39,29 @@ export const test = base.extend<{ sca2: ReadOnlySCA2 }, { appianState: Storage |
   }, { scope: 'worker', timeout: 60_000 }],
 
   storageState: async ({ appianState }, use) => use(appianState),
+});
 
-  sca2: async ({ page, context }, use) => {
+export const test = sessionTest.extend<{ sca2: ReadOnlySCA2 }>({
+  sca2: async ({ page, context }, use, testInfo) => {
     const violations: string[] = [];
-    await guardRequests(context, violations);
-    const sca2 = new ReadOnlySCA2(page);
+    const monitor = observeBrowser(page);
+    const extra = testInfo.tags.includes('@anl') ? 'anl' : testInfo.tags.includes('@convivencia') ? 'convivencia' : undefined;
+    const before = await snapshotErrors();
+    await guardRequests(context, violations, extra);
+    const sca2 = new ReadOnlySCA2(page, extra);
     await use(sca2);
+    await monitor.finish(testInfo);
+    const after = await snapshotErrors();
+    const newErrors = before && after ? [...after].filter(id => !before.has(id)) : null;
+    await testInfo.attach('SCA2 Error / Solicitud frente a CORE', {
+      body: JSON.stringify({
+        nuevosErroresGlobales: newErrors?.length ?? null,
+        errores: newErrors ? 'Ventana global; no atribuye errores a la prueba' : 'Sin MCP configurado',
+        solicitudCore: 'No aplica: el caso no crea ni tramita solicitudes',
+      }),
+      contentType: 'application/json',
+    });
+    if (newErrors) expect.soft(newErrors.length, 'Nuevos errores globales durante la prueba').toBe(0);
     expect(violations, 'La guarda de solo lectura bloqueó peticiones').toEqual([]);
     await sca2.assertNoSailError();
   },

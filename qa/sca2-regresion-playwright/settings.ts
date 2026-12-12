@@ -24,4 +24,6 @@ export const paths = {
   buscador: '/suite/sites/sca2/page/buscador',
   errores: '/suite/sites/sca2/page/errores',
   mantenimiento: '/suite/sites/sca2/page/gestiones-mantenimiento',
+  anl: '/suite/sites/anulaciones/page/inicio',
+  convivencia: '/suite/sites/decidir-accion/page/decidiraccion',
 } as const;
