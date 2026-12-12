@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Route } from '@playwright/test';
 import { expect, sessionTest as test } from './fixtures.ts';
 import { observeBrowser } from './observations.ts';
 import { authMode, baseURL, paths, profile } from './settings.ts';
@@ -56,16 +57,16 @@ test.describe('Bloque 2 · Flujos completos asistidos', { tag: '@bloque2' }, () 
 
       const monitor = observeBrowser(page);
       const start = Date.now();
+      const scope = async (route: Route) => {
+        if (new URL(route.request().url()).origin === baseURL) await route.continue();
+        else await route.abort('blockedbyclient');
+      };
       try {
-        const scope = async (context: ReturnType<typeof page.context>) => {
-          await context.route('**/*', async route => {
-            if (new URL(route.request().url()).origin === baseURL) await route.continue();
-            else await route.abort('blockedbyclient');
-          });
-        };
-        await scope(page.context());
-        await page.goto(paths.convivencia, { waitUntil: 'domcontentloaded' });
-        await expect(page).toHaveURL(baseURL + paths.convivencia);
+        await page.route('**/*', scope);
+        if (process.env.SCA2_EXISTING_CHROME !== '1') {
+          await page.goto(baseURL + paths.convivencia, { waitUntil: 'domcontentloaded' });
+        }
+        await expect(page.getByText('Buscar solicitud por', { exact: true })).toBeVisible();
         console.log(`Completa «${title}» solo con la póliza precomprobada. Guarda ${id}.despues.json antes de reanudar.`);
         if (approver) console.log('En esta primera pausa, deja la solicitud SCA2 a la espera de autorización.');
         await page.pause();
@@ -78,7 +79,7 @@ test.describe('Bloque 2 · Flujos completos asistidos', { tag: '@bloque2' }, () 
           const approverPage = await context.newPage();
           const approverMonitor = observeBrowser(approverPage);
           try {
-            await scope(context);
+            await context.route('**/*', scope);
             await approverPage.goto(paths.buscador, { waitUntil: 'domcontentloaded' });
             await expect(approverPage.getByText('Buscar solicitud por', { exact: true })).toBeVisible();
             console.log('En la segunda pausa, JJGONZ2 autoriza la solicitud SCA2, completa la mecanización y registra los resultados.');
@@ -125,11 +126,16 @@ test.describe('Bloque 2 · Flujos completos asistidos', { tag: '@bloque2' }, () 
         if (id === 'posponer') expect(after.gestionesSGC3).toBe(1);
         if (id === 'cancelar') expect(after.core.estado).toBe('CANCELADA');
         await testInfo.attach('Verificación asistida · SCA2 Error / Solicitud frente a CORE', {
-          body: JSON.stringify({ flujo: id, nuevosErrores: 0, estado: after.core.estado, nivel: after.core.nivel }),
+          body: JSON.stringify({ flujo: id, nuevosErrores: 0, core: after.core, sca2: after.sca2 }),
           contentType: 'application/json',
         });
       } finally {
-        await monitor.finish(testInfo);
+        try {
+          await monitor.finish(testInfo);
+        } finally {
+          monitor.stop();
+          await page.unroute('**/*', scope);
+        }
       }
     });
   }

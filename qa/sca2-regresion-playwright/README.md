@@ -41,7 +41,7 @@ npm test
 
 El script abre Chrome y selecciona **SSO Mapfre NO PRO**. Completa tú el inicio de sesión y el MFA si procede. Al volver al buscador, el script guarda la sesión y cierra Chrome. No hace falta volver a pasar por Microsoft en cada test. Si la sesión caduca, elimina el fichero anterior y repite `npm run login`. El script no sobrescribe un fichero existente. Usa un estado separado por cuenta; no lo adjuntes ni lo subas a Git. En PowerShell, usa `$env:AUTH_MODE = 'sso'`, `$env:SCA2_PROFILE = 'operador'` y `$env:STORAGE_STATE = '.auth/operador.json'`.
 
-Para reutilizar una sesión de Chrome de escritorio ya autenticada en el CDP local `29229`, deja una sola pestaña en el buscador SCA2 (o en Decidir Acción para TASK-102). Con `AUTH_MODE=sso SCA2_PROFILE=operador SCA2_EXISTING_CHROME=1`, el Bloque 1 usa esa pestaña: no ejecuta el login, no necesita `STORAGE_STATE` y guarda un vídeo por caso sin cerrar Chrome. Selecciona el caso correspondiente a la cuenta de la pestaña con `--grep`. No uses esta opción para el Bloque 2.
+Para reutilizar una sesión de Chrome de escritorio ya autenticada en el CDP local `29229`, deja una sola pestaña en el buscador SCA2 (o en Decidir Acción para TASK-102 y el Bloque 2). Con `AUTH_MODE=sso SCA2_PROFILE=operador SCA2_EXISTING_CHROME=1`, la prueba usa esa pestaña: no ejecuta el login, no necesita `STORAGE_STATE` para el operador y guarda un vídeo por caso sin cerrar Chrome. Selecciona el caso correspondiente a la cuenta de la pestaña con `--grep`.
 
 ## 3. Ejecutar y consultar resultados
 
@@ -87,7 +87,7 @@ Referencias por **hoja + ID** de `Plan_pruebas_SCA2_resultados_calidad.xlsx`. «
 ## 6. Bloque 2: ejecutar un flujo asistido con una póliza reservada
 
 1. Obtén una póliza de prueba reservada para **un solo** flujo de `Polizasgeneral.xlsx` o, si no está disponible, una póliza OK de `Plan_pruebas_SCA2_resultados_calidad.xlsx` aprobada para reutilizar. **Nunca uses 15788422.** Comprueba con el MCP de TEST que CFERNA7 sigue en `SCA2 Piloto` y JJGONZ2 fuera. No cambies grupos.
-2. Antes de cualquier alta o acción, valida **esa póliza** en reglas, API clientes y CORE y que no tiene solicitud en curso. Si falla un servicio, no hay credenciales o la póliza no produce el flujo esperado, no inicies la prueba o deja el caso como no ejecutado. No fuerces la ruta ni reutilices la póliza cuando una escritura se haya enviado.
+2. Antes de cualquier alta o acción, valida **esa póliza** en reglas, API clientes y CORE. Con el MCP de TEST, pasa a Clientes el criterio como objeto JSON serializado, no como mapa de entrada. Justo antes del alta, comprueba en CORE y en `SCA2 Solicitud` que no haya una solicitud en curso. Si falla un servicio, no hay credenciales o la póliza no produce el flujo esperado, no inicies la prueba o deja el caso como no ejecutado. No fuerces la ruta ni reutilices la póliza cuando una escritura se haya enviado.
 3. Elige el nombre del caso con `npm test -- --grep '@bloque2' --list`. Prepara `.evidencias/<flujo>.antes.json` con esta estructura (reemplaza los marcadores y registra el resultado en UTC):
 
    ```json

@@ -7,7 +7,7 @@ import { snapshotErrors } from './records.ts';
 type Storage = Awaited<ReturnType<BrowserContext['storageState']>>;
 const existingChrome = process.env.SCA2_EXISTING_CHROME === '1';
 
-export const sessionTest = base.extend<{}, { appianState: Storage | string }>({
+const loginTest = base.extend<{}, { appianState: Storage | string }>({
   appianState: [async ({ browser }, use) => {
     if (authMode === 'sso') {
       await use(storagePath);
@@ -42,7 +42,7 @@ export const sessionTest = base.extend<{}, { appianState: Storage | string }>({
   storageState: async ({ appianState }, use) => use(appianState),
 });
 
-export const test = sessionTest.extend<{ sca2: ReadOnlySCA2 }>({
+export const sessionTest = loginTest.extend({
   ...(existingChrome ? {
     browser: [async ({}, use) => {
       if (authMode !== 'sso') throw new Error('El Chrome existente requiere AUTH_MODE=sso.');
@@ -54,7 +54,8 @@ export const test = sessionTest.extend<{ sca2: ReadOnlySCA2 }>({
       }
     }, { scope: 'worker' }] as const,
     page: async ({ browser }, use, testInfo) => {
-      const path = testInfo.tags.includes('@convivencia') ? paths.convivencia : paths.buscador;
+      const path = testInfo.tags.some(tag => tag === '@convivencia' || tag === '@bloque2')
+        ? paths.convivencia : paths.buscador;
       const tabs = browser.contexts().flatMap(context => context.pages()).filter(page => {
         const url = new URL(page.url());
         return url.origin === baseURL && url.pathname === path;
@@ -71,6 +72,9 @@ export const test = sessionTest.extend<{ sca2: ReadOnlySCA2 }>({
       }
     },
   } : {}),
+});
+
+export const test = sessionTest.extend<{ sca2: ReadOnlySCA2 }>({
   sca2: async ({ page }, use, testInfo) => {
     const violations: string[] = [];
     const extra = testInfo.tags.includes('@anl') ? 'anl' : testInfo.tags.includes('@convivencia') ? 'convivencia' : undefined;
