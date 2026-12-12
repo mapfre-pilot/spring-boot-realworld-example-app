@@ -10,7 +10,7 @@ La selección original del listado piloto vivía en variables locales: F5 volví
 
 Al recargar, solo un usuario piloto recupera el detalle si el ID existe en SCA2 activa o histórica. Un ID existente que llegue **sin la marca**, una marca con ID inexistente, los enlaces externos de Decisora y las entradas no piloto conservan el despacho anterior. Los IDs que no admiten una conversión exacta (por ejemplo `PDTE-*`, ceros a la izquierda o fuera del rango de entero) conservan la selección local, sin persistencia al recargar. Las filas CORE de solo consulta no escriben en la URL.
 
-**Volver** del detalle activo utiliza el enlace existente a `decidiraccion` sin selección. No se tocó el detalle histórico ni su flecha al buscador nativo de SCA2. En **SCA_Site** se recupera la navegación local del buscador; la persistencia de este cambio solo corresponde a `decidiraccion`.
+**Volver** del detalle activo utiliza el enlace existente a `decidiraccion` sin selección. No se tocó el detalle histórico ni su flecha al buscador nativo de SCA2. En **SCA_Site**, `b-squeda` usa `SCA_SolicitudesPiloto`, no `SCA_DecidirAccionPagina`. En Site Designer, el cifrado de URL está activo, pero «Actualizar URL cuando cambien los valores de entrada de regla» está desactivado y los 13 parámetros están asignados. Appian admite hasta 10 con actualización interactiva; no se retiraron parámetros ni se cambió el contrato del buscador para habilitar F5 en ese site.
 
 | Objeto | Versión anterior → publicada en TEST |
 | --- | --- |
@@ -27,7 +27,7 @@ Al recargar, solo un usuario piloto recupera el detalle si el ID existe en SCA2 
 
 - Chrome con **CFERNA7**: entrada limpia → listado mixto; clic en fila SCA2 → detalle en `decidiraccion` con `$sp`, sin otra pestaña; F5 → mismo detalle; Volver y F5 → listado. Se repitió tras retirar la página del menú.
 - `testInterface`, cuenta no piloto: entrada limpia, ID sin marca, ID con marca y entrada de error Decisora renderizaron `ContentLayout` sin error. `validateDesignObjects` pasó para los dos sites y las tres interfaces SCA2. El chequeo estático de `SCA_DecidirAccion` al invocarla directamente sin inputs conserva el diagnóstico previo de `not(ri!showPopup)` con nulo; la fachada pasa un booleano y sus pruebas de ejecución no muestran ese error.
-- Revisión Decisora: las tres URLs emitidas por la regla existente con validación simulada abrieron `decidiraccion` en Chrome, pero no mostraron la cabecera esperada de SCA2. La comprobación previa también se quedó en ese punto; no se acredita la revisión completa con esas muestras.
+- Revisión Decisora, caso reportado: en Chrome con **CFERNA7**, una URL nueva de `SCA_crearUriDecisora` para la solicitud `15789704` abrió el detalle de su póliza en `decidiraccion`. Se probó con `policyStatusCode: "VI"`, `tipoPoliza: "WAUTEMIS"`, `modo: "C"`, `codMensaje: -1` y validación sin error, desde el listado con `redireccion: "ANTIGUO"` y desde un detalle piloto con `redireccion` omitida. El ciclo F5 → Volver → F5 también pasó en esa segunda sesión. Las muestras genéricas de la primera comprobación no mostraron la cabecera; la prueba dirigida no reprodujo el fallo reportado con el enlace original y no motivó cambios adicionales en Appian.
 - Regresión de navegador: con la sesión SSO de un piloto con solicitudes activas, ejecutar `SCA2_PILOTO_F5=1 npm test -- --grep @detalle-f5` en `qa/sca2-regresion-playwright`. No tramita ni modifica una solicitud.
 
 ## Paquetes y reversión
