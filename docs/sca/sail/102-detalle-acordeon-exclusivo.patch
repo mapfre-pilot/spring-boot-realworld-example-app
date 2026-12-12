@@ -1,0 +1,88 @@
+--- a/SCA2_DetalleSolicitud.sail
++++ b/SCA2_DetalleSolicitud.sail
+@@ -953,8 +953,8 @@
+           "dd/MM/yyyy HH:mm:ss"
+         )
+       ),
+-      local!altaExpandida: false,
+-      local!tareaExpandida: null,
++      local!gestionExpandida: -1,
++      local!altaExpandida: local!gestionExpandida = 0,
+       local!tecAbierto: false,
+       local!showPopupReasignar: false,
+       local!esAdmin: a!isUserMemberOfGroup(
+@@ -1333,8 +1333,8 @@
+                     ),
+                     link: a!dynamicLink(
+                       saveInto: a!save(
+-                        local!altaExpandida,
+-                        not(local!altaExpandida)
++                        local!gestionExpandida,
++                        if(local!altaExpandida, -1, 0)
+                       )
+                     ),
+                     padding: "STANDARD",
+@@ -1501,7 +1501,7 @@
+                     local!idxAccion: fv!index,
+                     local!itemAccion: fv!item,
+                     local!detalleSuplemento,
+-                    local!abierta: a!defaultValue(local!tareaExpandida, 0) = fv!index,
++                    local!abierta: local!gestionExpandida = fv!index,
+                     local!esCA: search(
+                       "CONTRA",
+                       upper(
+@@ -2717,8 +2717,8 @@
+                         ),
+                         link: a!dynamicLink(
+                           saveInto: a!save(
+-                            local!tareaExpandida,
+-                            if(local!abierta, null, fv!index)
++                            local!gestionExpandida,
++                            if(local!abierta, -1, fv!index)
+                           )
+                         ),
+                         padding: "STANDARD",
+--- a/SCA2_DetalleSolicitud_HistPiloto.sail
++++ b/SCA2_DetalleSolicitud_HistPiloto.sail
+@@ -1053,8 +1053,8 @@
+           "dd/MM/yyyy HH:mm:ss"
+         )
+       ),
+-      local!altaExpandida: false,
+-      local!tareaExpandida: null,
++      local!gestionExpandida: -1,
++      local!altaExpandida: local!gestionExpandida = 0,
+       local!tecAbierto: false,
+       local!showPopupReasignar: false,
+       local!esAdmin: a!isUserMemberOfGroup(
+@@ -1427,8 +1427,8 @@
+                     ),
+                     link: a!dynamicLink(
+                       saveInto: a!save(
+-                        local!altaExpandida,
+-                        not(local!altaExpandida)
++                        local!gestionExpandida,
++                        if(local!altaExpandida, -1, 0)
+                       )
+                     ),
+                     padding: "STANDARD",
+@@ -1595,7 +1595,7 @@
+                     local!idxAccion: fv!index,
+                     local!itemAccion: fv!item,
+                     local!detalleSuplemento,
+-                    local!abierta: a!defaultValue(local!tareaExpandida, 0) = fv!index,
++                    local!abierta: local!gestionExpandida = fv!index,
+                     local!esCA: search(
+                       "CONTRA",
+                       upper(
+@@ -2783,8 +2783,8 @@
+                         ),
+                         link: a!dynamicLink(
+                           saveInto: a!save(
+-                            local!tareaExpandida,
+-                            if(local!abierta, null, fv!index)
++                            local!gestionExpandida,
++                            if(local!abierta, -1, fv!index)
+                           )
+                         ),
+                         padding: "STANDARD",
