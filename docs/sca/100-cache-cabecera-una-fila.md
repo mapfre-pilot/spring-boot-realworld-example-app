@@ -1,10 +1,10 @@
 # SCA2 — Unificar la caché de cabecera por póliza
 
-**Estado:** se eligió reutilizar la fila del alta al crear la solicitud, sin añadir una tabla. No se publicó en TEST: la promoción debe impedir que una escritura concurrente vuelva a asignar una fila que ya pertenece a una solicitud.
+**Estado en TEST:** al abrir el alta, la cabecera se carga en vivo sin guardarla. Al crear la solicitud, `SCA2 CMD Alta` guarda la cabecera por `idSolicitud`. No se crean filas provisionales ni se cambia el esquema.
 
 ## Por qué hay más de una fila
 
-La pantalla de alta consulta la cabecera antes de que haya solicitud y usa la clave `POL-<número de póliza>`. El detalle y el proceso de alta usan el identificador de la solicitud. Se actualiza o inserta por esa clave, no por número de póliza: ambas filas pueden estar vigentes a la vez, y una póliza con varias solicitudes puede tener más de dos. El índice único existente corresponde al identificador de solicitud.
+Antes del cambio, la pantalla de alta consultaba la cabecera sin que hubiera una solicitud y la guardaba con la clave `POL-<número de póliza>`. El detalle y el proceso de alta usan el identificador de la solicitud. El índice único corresponde a ese identificador, no al número de póliza, por lo que ambas filas podían estar vigentes a la vez.
 
 En la muestra de TEST, 63 de 577 pólizas analizadas tenían más de una fila: 54 tenían dos y 9 tenían entre tres y cinco. Una prueba de solo lectura del helper de búsqueda confirmó que ambas claves de una misma póliza devolvían IDs físicos distintos y ninguna tenía sobrantes para su propia clave.
 
@@ -12,12 +12,18 @@ En la muestra de TEST, 63 de 577 pólizas analizadas tenían más de una fila: 5
 
 La tabla también se consulta por solicitud para mostrar datos y trasladarlos al histórico. Eliminar la fila de una solicitud puede dejar sin datos su cabecera. Además, algunas filas de una misma póliza difieren en campos como tipo de productor o carterización. La carterización usa el contexto del gestor y la renovación obtiene la clave de cliente para «Otras solicitudes» de fuentes distintas en alta y detalle.
 
-## Diseño elegido y condición para publicarlo
+## Diseño aplicado
 
-Cuando ya exista la fila de la solicitud, actualizarla. Si no existe, reutilizar el ID físico de la fila `POL-<póliza>` y asignarle el ID definitivo **solo si la fila sigue teniendo la clave provisional en el instante de la escritura**. Mantener el payload de detalle y su vencimiento a las 05:00 de Madrid del día siguiente. No reasignar nunca una fila con un ID de otra solicitud.
+- `SCA2_obtenerDatosCabecera` v10 solo usa la caché con un identificador real. La pantalla de alta conserva la llamada existente, pero si se abandona y luego se reabre, vuelve a cargar en vivo.
+- `SCA2_renovarCacheCabecera` v6 rechaza claves `POL-` y solo prepara una fila cuando el identificador y la póliza corresponden a una solicitud persistida. La Web API existente devuelve el error sin llamar a `a!writeRecords`. De este modo tampoco escribe al preparar el contexto de una solicitud cuyo identificador ya se generó pero aún no se guardó.
+- El nodo «Write Datos» de `SCA2 CMD Alta` conserva su escritura por `idSolicitud`, `origenCache = "CACHE"` y caducidad a las 05:00 de Madrid del día siguiente con la caché activada. El detalle, la invalidación y el refresco programado siguen usando la solicitud.
 
-El nodo «Write Datos» identifica la fila antes de escribir por su ID físico. Ese nodo no permite exigir que la clave anterior aún sea `POL-<póliza>`. Si dos caminos retienen el mismo ID físico, el segundo puede sobrescribir la clave del primero sin infringir el índice único de solicitud. Esto incluye una renovación del alta iniciada antes de la promoción. Coordinar la promoción y la escritura provisional mediante una operación atómica, gestionada por Liquibase con rollback, sin cambiar de tabla.
+## Alcance y riesgo residual
 
-Para altas posteriores, no crear una fila provisional si ya existe una fila de solicitud de esa póliza. Si reutilizar su cabecera cambia datos dependientes del contexto, cargar en vivo sin escribir. La garantía de una fila se aplica a la transición del alta provisional a la primera solicitud, no a casos con varias solicitudes reales que deban conservar sus datos.
+No hay promoción ni riesgo de que una renovación vuelva a asignar una fila a `POL-`. Las filas provisionales anteriores quedan físicamente en la tabla hasta su limpieza por separado, pero ya no se leen ni se renuevan. No se ejecuta una limpieza ni se necesita un changeset para el comportamiento nuevo. Una póliza puede tener varias solicitudes reales: cada una conserva su propia fila. El proceso sigue escribiendo los datos y luego la solicitud en nodos separados; si falla el segundo nodo, puede quedar la cabecera real ya escrita. Esta secuencia no cambió.
 
-Antes de empaquetar, comprobar con una póliza ya cacheada que permanece el mismo ID físico y solo cambia su clave, que alta y detalle muestran los datos correctos y que repetir o solapar una renovación con la promoción no revierte la clave. También comprobar que una segunda solicitud real conserva la fila de la primera.
+## Verificación en TEST
+
+`testRule` devolvió los mismos datos de cliente, póliza, contacto y otras solicitudes antes y después, tanto para alta en vivo como para detalle. Preparar una renovación real conservó el ID físico; preparar una invalidación solo modificó el vencimiento de esa fila en el resultado. El refresco con clave provisional devolvió HTTP 400 sin alterar las filas observadas de la póliza de prueba. Las dos reglas están en el paquete `SCA2 Caducidad TM 27-11-2026`.
+
+Con una póliza de pruebas ya usada, `testProcessModel` de `SCA2 CMD Alta` v51.0 terminó en `COMPLETED` sin error de escritura. La tabla pasó de una fila provisional ya caducada a esa misma fila histórica intacta más **una sola fila vigente**, con el nuevo identificador real, origen `CACHE` y caducidad a las 05:00 de Madrid. `testRule` recuperó la cabecera del nuevo detalle. La comparación de datos se hizo por reglas, no mediante una prueba visual de las pantallas.
