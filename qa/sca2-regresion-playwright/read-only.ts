@@ -7,12 +7,14 @@ const blockedEndpoint = /(?:\/|^)(?:webapi|process-models?|processes?|tasks?|act
 const noBusinessData = 'sca2-playwright-control-sin-coincidencia';
 const sailError = /^(?:An error occurred|Se ha producido un error)(?:[.!:]|\s|$)/i;
 
-export async function guardRequests(target: BrowserContext | Page, violations: string[], extra?: Screen) {
+export async function guardRequests(target: BrowserContext | Page, violations: string[], extra?: Screen, detalleF5 = false) {
   const handle = async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = decodeURIComponent(url.pathname);
     const document = request.isNavigationRequest();
+    const detailReload = detalleF5 && extra === 'convivencia' && path === paths.convivencia &&
+      url.searchParams.size === 1 && Boolean(url.searchParams.get('$sp'));
     const optionalAsset = !document && request.method() === 'GET' && (
       (url.origin === 'https://fonts.gstatic.com' && request.resourceType() === 'font') ||
       (url.origin === 'https://js-cdn.dynatrace.com' && request.resourceType() === 'script')
@@ -21,7 +23,7 @@ export async function guardRequests(target: BrowserContext | Page, violations: s
       url.origin !== baseURL ||
       blockedEndpoint.test(path) ||
       (document && (request.method() !== 'GET' ||
-        !(allowedScreens.has(path) || (extra && path === paths[extra])) || url.search !== ''))
+        !(allowedScreens.has(path) || (extra && path === paths[extra])) || (url.search !== '' && !detailReload)))
     ) {
       if (!optionalAsset) {
         violations.push(document ? 'Navegación fuera de las pantallas de consulta' : 'Petición fuera del sitio o a un endpoint no permitido');

@@ -171,6 +171,34 @@ test('TASK-102: el operador no piloto abre el buscador clásico sin parámetros'
   await expect(page.getByRole('banner').getByRole('link', { name: 'Gestión de mantenimiento SCA2', exact: true })).toHaveCount(0);
 });
 
+test('El detalle piloto sobrevive a F5 sin salir de Decidir Acción', { tag: ['@convivencia', '@sso', '@detalle-f5'] }, async ({ sca2, page }) => {
+  test.skip(authMode !== 'sso' || process.env.SCA2_PILOTO_F5 !== '1', 'Requiere SSO de un operador piloto con solicitudes SCA2 activas.');
+  test.setTimeout(90_000);
+  await sca2.open('convivencia');
+  const origin = page.getByRole('columnheader', { name: 'Origen', exact: true });
+  await expect(origin).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Detalle solicitud SCA2', exact: true })).toHaveCount(0);
+  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'SCA2', exact: true }) }).first();
+  const link = row.getByRole('cell').first().getByRole('link');
+  await expect(link).toBeVisible();
+  const policy = (await row.getByRole('cell').allInnerTexts()).map(text => text.trim()).find(text => /^\d{10,13}$/.test(text));
+  expect(policy, 'Póliza de la fila SCA2').toBeDefined();
+  const detail = page.getByText(new RegExp(`^${policy}\\s+-.*NIF:`)).first();
+  const initialUrl = page.url();
+  const initialTabs = page.context().pages().length;
+  await link.click();
+  await expect(detail).toBeVisible();
+  await expect(page).toHaveURL(url => url.pathname === paths.convivencia && url.href !== initialUrl && url.searchParams.has('$sp'));
+  expect(page.context().pages()).toHaveLength(initialTabs);
+  await page.reload();
+  await expect(detail).toBeVisible();
+  await page.locator(`a[href="${paths.convivencia}"]`).last().click();
+  await expect(origin).toBeVisible();
+  await page.reload();
+  await expect(origin).toBeVisible();
+  await expect(detail).toBeHidden();
+});
+
 test('TASK-100: Reportes ANL acepta rango e impide uno invertido', { tag: '@anl' }, async ({ sca2, page }) => {
   await sca2.open('anl');
   await page.getByText('Reportes', { exact: true }).click();

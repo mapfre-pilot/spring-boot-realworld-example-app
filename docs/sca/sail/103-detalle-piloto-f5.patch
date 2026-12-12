@@ -1,192 +1,266 @@
---- /dev/null
-+++ b/SCA2_DetalleSolicitudPagina.sail
-@@ -0,0 +1,52 @@
-+if(
-+  rule!SCA2_pilotoHabilitado(usuario: loggedInUser()),
-+  a!localVariables(
-+    local!tipoAccion,
-+    local!idTarea,
-+    local!desdeDecidirAccion: a!defaultValue(ri!desdeDecidirAccion, true),
-+    local!existe: if(
-+      a!isNullOrEmpty(ri!idSolicitud),
-+      false,
-+      or(
-+        a!isNotNullOrEmpty(
-+          a!queryRecordType(
-+            recordType: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud',
-+            fields: {'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud'},
-+            filters: a!queryFilter(
-+              field: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud',
-+              operator: "=",
-+              value: ri!idSolicitud
-+            ),
-+            pagingInfo: a!pagingInfo(1, 1)
-+          ).data
-+        ),
-+        a!isNotNullOrEmpty(
-+          a!queryRecordType(
-+            recordType: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist',
-+            fields: {'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist.fields.{d60c2f2e-2350-449b-9e99-6cf1f99d416a}idSolicitud'},
-+            filters: a!queryFilter(
-+              field: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist.fields.{d60c2f2e-2350-449b-9e99-6cf1f99d416a}idSolicitud',
-+              operator: "=",
-+              value: ri!idSolicitud
-+            ),
-+            pagingInfo: a!pagingInfo(1, 1)
-+          ).data
-+        )
-+      )
-+    ),
-+    if(
-+      local!existe,
-+      rule!SCA2_DetalleSolicitud(
-+        idSolicitud: ri!idSolicitud,
-+        idSel: ri!idSolicitud,
-+        numPoliza: ri!numPoliza,
-+        tipoAccion: local!tipoAccion,
-+        idTarea: local!idTarea,
-+        desdeSca: true,
-+        desdeDecidirAccion: local!desdeDecidirAccion
-+      ),
-+      a!richTextDisplayField(value: "Seleccione una solicitud SCA2 en el listado.")
+--- a/SCA_DecidirAccion.sail
++++ b/SCA_DecidirAccion.sail
+@@ -1,5 +1,36 @@
+ a!localVariables(
+   local!esPiloto: rule!SCA2_pilotoHabilitado(usuario: loggedInUser()),
++  local!esEntradaListado: and(
++    local!esPiloto,
++    not(or(ri!entradaDecisora, ri!creacionSolicitud, ri!revisionSolicitud, ri!error, ri!showPopup, ri!showDetalle, ri!consultaSolicitud)),
++    a!isNullOrEmpty(ri!numPoliza),
++    a!isNullOrEmpty(ri!idSolicitud),
++    a!isNullOrEmpty(ri!numPolizaPopup),
++    a!defaultValue(ri!codMensaje, -1) = -1
++  ),
++  local!idDetalleUrl: if(
++    and(local!esEntradaListado, ri!mensajeError = "SCA2_DETALLE_PILOTO", a!defaultValue(ri!numSolicitud, 0) > 0),
++    tostring(ri!numSolicitud),
++    null
++  ),
++  local!existeDetalleUrl: if(
++    a!isNullOrEmpty(local!idDetalleUrl),
++    false,
++    or(
++      a!isNotNullOrEmpty(a!queryRecordType(
++        recordType: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud',
++        fields: {'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud'},
++        filters: a!queryFilter(field: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud', operator: "=", value: local!idDetalleUrl),
++        pagingInfo: a!pagingInfo(1, 1)
++      ).data),
++      a!isNotNullOrEmpty(a!queryRecordType(
++        recordType: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist',
++        fields: {'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist.fields.{d60c2f2e-2350-449b-9e99-6cf1f99d416a}idSolicitud'},
++        filters: a!queryFilter(field: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist.fields.{d60c2f2e-2350-449b-9e99-6cf1f99d416a}idSolicitud', operator: "=", value: local!idDetalleUrl),
++        pagingInfo: a!pagingInfo(1, 1)
++      ).data)
 +    )
 +  ),
-+  {}
-+)
+   local!entradaPiloto: if(
+     and(
+       local!esPiloto,
+@@ -103,31 +134,17 @@
+   if(
+     or(
+       a!isNotNullOrEmpty(local!entradaPiloto),
++      local!existeDetalleUrl,
+       and(
+-        local!esPiloto,
+-        not(
+-          or(
+-            ri!entradaDecisora,
+-            ri!creacionSolicitud,
+-            ri!revisionSolicitud,
+-            ri!error,
+-            ri!showPopup,
+-            ri!showDetalle,
+-            ri!consultaSolicitud
+-          )
+-        ),
+-        a!isNullOrEmpty(ri!numPoliza),
++        local!esEntradaListado,
+         a!isNullOrEmpty(ri!numSolicitud),
+-        a!isNullOrEmpty(ri!idSolicitud),
+-        a!isNullOrEmpty(ri!numPolizaPopup),
+-        a!defaultValue(ri!codMensaje, - 1) = - 1,
+         a!defaultValue(ri!mensajeError, "-1") = "-1"
+       )
+     ),
+   a!localVariables(
+     local!vista: local!entradaPiloto.vista,
+     local!numPoliza: if(a!isNotNullOrEmpty(local!entradaPiloto), ri!numPoliza, null),
+-    local!idSolicitud: local!entradaPiloto.idSolicitud,
++    local!idSolicitud: if(local!existeDetalleUrl, local!idDetalleUrl, local!entradaPiloto.idSolicitud),
+     local!tipoAccion,
+     local!idTarea,
+     rule!SCA2_Buscador(
+@@ -137,7 +154,10 @@
+       tipoAccion: local!tipoAccion,
+       idTarea: local!idTarea,
+       desdeSca: true,
+-      desdeDecidirAccion: true
++      desdeDecidirAccion: true,
++      persistirDetalle: local!esEntradaListado,
++      numSolicitudUrl: ri!numSolicitud,
++      marcaDetalleUrl: ri!mensajeError
+     )
+   ),
+   a!localVariables(
 --- a/SCA2_Buscador.sail
 +++ b/SCA2_Buscador.sail
-@@ -312,6 +312,15 @@
+@@ -312,15 +312,6 @@
    ), refreshOnVarChange: local!refrescoListado),
    local!dummy,
    local!pilotoActivo: rule!SCA2_pilotoHabilitado(usuario: loggedInUser()),
-+  local!paginaDetalle: if(
-+    and(local!pilotoActivo, a!defaultValue(ri!desdeSca, false)),
-+    if(
-+      a!defaultValue(ri!desdeDecidirAccion, false),
-+      'site!{ba2047e8-73c4-449c-8606-f31383f8dee2}SCA Decidir Accion.pages.{166a26d3-2a7e-4a86-86f7-a4c27bc6c16a}detalle-sca2',
-+      'site!{c8ed5d26-77ce-4878-9ee7-e85153335ae5}SCA_Site.pages.{eaf3eda8-c27d-4d9b-94b0-3c69340fc05b}detalle-sca2'
-+    ),
-+    null
-+  ),
+-  local!paginaDetalle: if(
+-    and(local!pilotoActivo, a!defaultValue(ri!desdeSca, false)),
+-    if(
+-      a!defaultValue(ri!desdeDecidirAccion, false),
+-      'site!{ba2047e8-73c4-449c-8606-f31383f8dee2}SCA Decidir Accion.pages.{166a26d3-2a7e-4a86-86f7-a4c27bc6c16a}detalle-sca2',
+-      'site!{c8ed5d26-77ce-4878-9ee7-e85153335ae5}SCA_Site.pages.{eaf3eda8-c27d-4d9b-94b0-3c69340fc05b}detalle-sca2'
+-    ),
+-    null
+-  ),
    local!mixta: and(
      a!defaultValue(ri!desdeSca, false),
      local!pilotoActivo,
-@@ -2135,13 +2144,15 @@
-                             polizaSeleccionada: ri!numPoliza,
+@@ -2145,14 +2136,18 @@
                              modo: local!modoAmpliado,
                              ultimasGestiones: local!ultimasGestionesListado,
--                            usuarioListado: local!usuarioListado
-+                            usuarioListado: local!usuarioListado,
-+                            paginaDetalle: local!paginaDetalle
+                             usuarioListado: local!usuarioListado,
+-                            paginaDetalle: local!paginaDetalle
++                            persistirDetalle: ri!persistirDetalle,
++                            numSolicitudUrl: ri!numSolicitudUrl,
++                            marcaDetalleUrl: ri!marcaDetalleUrl
                            ),
                            {
                              rule!SCA2_BuscadorTabla(
                                data: index(local!q, "data", {}),
                                pagingInfo: local!pagingInfo,
                                idSel: ri!idSolicitud,
-+                              paginaDetalle: local!paginaDetalle,
+-                              paginaDetalle: local!paginaDetalle,
++                              persistirDetalle: ri!persistirDetalle,
++                              numSolicitudUrl: ri!numSolicitudUrl,
++                              marcaDetalleUrl: ri!marcaDetalleUrl,
                                /* totalCount del DataSubset para que el grid pagine como SCA */
                                totalCount: tointeger(
                                  a!defaultValue(index(local!q, "totalCount", 0), 0)
 --- a/SCA2_BuscadorTablaPiloto.sail
 +++ b/SCA2_BuscadorTablaPiloto.sail
-@@ -207,7 +207,21 @@
+@@ -207,20 +207,29 @@
                        )
                      }
                    ),
--                  a!dynamicLink(label: fv!row.idSolicitud, saveInto: {a!save(ri!idSolicitud, fv!row.idSolicitud), a!save(ri!polizaSeleccionada, fv!row.numPoliza)})
-+                  if(
-+                    and(fv!row.origen = "SCA2", a!isNotNullOrEmpty(ri!paginaDetalle)),
-+                    a!safeLink(
-+                      label: fv!row.idSolicitud,
-+                      uri: a!urlForSite(
-+                        sitePage: ri!paginaDetalle,
-+                        urlParameters: a!map(
-+                          idSolicitud: fv!row.idSolicitud,
-+                          numPoliza: fv!row.numPoliza
-+                        )
-+                      ),
-+                      openLinkIn: "SAME_TAB"
-+                    ),
-+                    a!dynamicLink(label: fv!row.idSolicitud, saveInto: {a!save(ri!idSolicitud, fv!row.idSolicitud), a!save(ri!polizaSeleccionada, fv!row.numPoliza)})
-+                  )
+-                  if(
+-                    and(fv!row.origen = "SCA2", a!isNotNullOrEmpty(ri!paginaDetalle)),
+-                    a!safeLink(
+-                      label: fv!row.idSolicitud,
+-                      uri: a!urlForSite(
+-                        sitePage: ri!paginaDetalle,
+-                        urlParameters: a!map(
+-                          idSolicitud: fv!row.idSolicitud,
+-                          numPoliza: fv!row.numPoliza
+-                        )
+-                      ),
+-                      openLinkIn: "SAME_TAB"
+-                    ),
+-                    a!dynamicLink(label: fv!row.idSolicitud, saveInto: {a!save(ri!idSolicitud, fv!row.idSolicitud), a!save(ri!polizaSeleccionada, fv!row.numPoliza)})
++                  a!dynamicLink(
++                    label: fv!row.idSolicitud,
++                    saveInto: {
++                      a!save(ri!idSolicitud, fv!row.idSolicitud),
++                      a!save(ri!polizaSeleccionada, fv!row.numPoliza),
++                      if(
++                        and(
++                          a!defaultValue(ri!persistirDetalle, false),
++                          fv!row.origen = "SCA2",
++                          len(fv!row.idSolicitud) <= 10,
++                          a!isNullOrEmpty(stripwith(fv!row.idSolicitud, "0123456789"))
++                        ),
++                        if(
++                          and(todecimal(fv!row.idSolicitud) > 0, todecimal(fv!row.idSolicitud) <= 2147483647, left(fv!row.idSolicitud, 1) <> "0"),
++                          {
++                            a!save(ri!numSolicitudUrl, tointeger(fv!row.idSolicitud)),
++                            a!save(ri!marcaDetalleUrl, "SCA2_DETALLE_PILOTO")
++                          },
++                          {}
++                        ),
++                        {}
++                      )
++                    }
+                   )
                  ))),
                  backgroundColor: fv!row.color,
-                 sortField: "idSolicitud"
-@@ -728,7 +742,21 @@
+@@ -742,20 +751,29 @@
                  )
                }
              ),
--            a!dynamicLink(label: fv!row.idSolicitud, saveInto: {a!save(ri!idSolicitud, fv!row.idSolicitud), a!save(ri!polizaSeleccionada, fv!row.numPoliza)})
-+            if(
-+              and(fv!row.origen = "SCA2", a!isNotNullOrEmpty(ri!paginaDetalle)),
-+              a!safeLink(
-+                label: fv!row.idSolicitud,
-+                uri: a!urlForSite(
-+                  sitePage: ri!paginaDetalle,
-+                  urlParameters: a!map(
-+                    idSolicitud: fv!row.idSolicitud,
-+                    numPoliza: fv!row.numPoliza
-+                  )
-+                ),
-+                openLinkIn: "SAME_TAB"
-+              ),
-+              a!dynamicLink(label: fv!row.idSolicitud, saveInto: {a!save(ri!idSolicitud, fv!row.idSolicitud), a!save(ri!polizaSeleccionada, fv!row.numPoliza)})
-+            )
-           ))),
-           backgroundColor: fv!row.color
-         ),
---- a/SCA2_BuscadorTabla.sail
-+++ b/SCA2_BuscadorTabla.sail
-@@ -114,28 +114,29 @@
-       columns: {
-         a!gridColumn(
-           label: "Número solicitud",
--          value: a!linkField(
--            links: {
--              a!dynamicLink(
--                label: tostring(
--                  index(
--                    fv!row,
--                    'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud',
--                    null
+-            if(
+-              and(fv!row.origen = "SCA2", a!isNotNullOrEmpty(ri!paginaDetalle)),
+-              a!safeLink(
+-                label: fv!row.idSolicitud,
+-                uri: a!urlForSite(
+-                  sitePage: ri!paginaDetalle,
+-                  urlParameters: a!map(
+-                    idSolicitud: fv!row.idSolicitud,
+-                    numPoliza: fv!row.numPoliza
 -                  )
 -                ),
--                saveInto: {
--                  a!save(
--                    ri!idSel,
--                    index(
--                      fv!row,
--                      'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud',
--                      null
--                    )
--                  )
--                }
--              )
--            }
-+          value: a!localVariables(
-+            local!idSolicitud: index(
-+              fv!row,
-+              'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud',
-+              null
-+            ),
-+            a!linkField(
-+              links: if(
-+                a!isNotNullOrEmpty(ri!paginaDetalle),
-+                a!safeLink(
-+                  label: tostring(local!idSolicitud),
-+                  uri: a!urlForSite(
-+                    sitePage: ri!paginaDetalle,
-+                    urlParameters: a!map(idSolicitud: tostring(local!idSolicitud))
+-                openLinkIn: "SAME_TAB"
+-              ),
+-              a!dynamicLink(label: fv!row.idSolicitud, saveInto: {a!save(ri!idSolicitud, fv!row.idSolicitud), a!save(ri!polizaSeleccionada, fv!row.numPoliza)})
++            a!dynamicLink(
++              label: fv!row.idSolicitud,
++              saveInto: {
++                a!save(ri!idSolicitud, fv!row.idSolicitud),
++                a!save(ri!polizaSeleccionada, fv!row.numPoliza),
++                if(
++                  and(
++                    a!defaultValue(ri!persistirDetalle, false),
++                    fv!row.origen = "SCA2",
++                    len(fv!row.idSolicitud) <= 10,
++                    a!isNullOrEmpty(stripwith(fv!row.idSolicitud, "0123456789"))
 +                  ),
-+                  openLinkIn: "SAME_TAB"
-+                ),
-+                a!dynamicLink(
-+                  label: tostring(local!idSolicitud),
-+                  saveInto: a!save(ri!idSel, local!idSolicitud)
++                  if(
++                    and(todecimal(fv!row.idSolicitud) > 0, todecimal(fv!row.idSolicitud) <= 2147483647, left(fv!row.idSolicitud, 1) <> "0"),
++                    {
++                      a!save(ri!numSolicitudUrl, tointeger(fv!row.idSolicitud)),
++                      a!save(ri!marcaDetalleUrl, "SCA2_DETALLE_PILOTO")
++                    },
++                    {}
++                  ),
++                  {}
 +                )
-+              )
-+            )
++              }
+             )
+           ))),
+           backgroundColor: fv!row.color
+--- a/SCA2_BuscadorTabla.sail
++++ b/SCA2_BuscadorTabla.sail
+@@ -115,26 +115,33 @@
+         a!gridColumn(
+           label: "Número solicitud",
+           value: a!localVariables(
+-            local!idSolicitud: index(
++            local!id: index(
+               fv!row,
+               'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud',
+               null
+             ),
+             a!linkField(
+-              links: if(
+-                a!isNotNullOrEmpty(ri!paginaDetalle),
+-                a!safeLink(
+-                  label: tostring(local!idSolicitud),
+-                  uri: a!urlForSite(
+-                    sitePage: ri!paginaDetalle,
+-                    urlParameters: a!map(idSolicitud: tostring(local!idSolicitud))
+-                  ),
+-                  openLinkIn: "SAME_TAB"
+-                ),
+-                a!dynamicLink(
+-                  label: tostring(local!idSolicitud),
+-                  saveInto: a!save(ri!idSel, local!idSolicitud)
+-                )
++              links: a!dynamicLink(
++                label: tostring(local!id),
++                saveInto: {
++                  a!save(ri!idSel, local!id),
++                  if(
++                    and(
++                      a!defaultValue(ri!persistirDetalle, false),
++                      len(local!id) <= 10,
++                      a!isNullOrEmpty(stripwith(local!id, "0123456789"))
++                    ),
++                    if(
++                      and(todecimal(local!id) > 0, todecimal(local!id) <= 2147483647, left(local!id, 1) <> "0"),
++                      {
++                        a!save(ri!numSolicitudUrl, tointeger(local!id)),
++                        a!save(ri!marcaDetalleUrl, "SCA2_DETALLE_PILOTO")
++                      },
++                      {}
++                    ),
++                    {}
++                  )
++                }
+               )
+             )
            ),
-           sortField: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud'
-         ),

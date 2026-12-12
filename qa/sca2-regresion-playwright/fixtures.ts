@@ -79,7 +79,7 @@ export const test = sessionTest.extend<{ sca2: ReadOnlySCA2 }>({
     const violations: string[] = [];
     const extra = testInfo.tags.includes('@anl') ? 'anl' : testInfo.tags.includes('@convivencia') ? 'convivencia' : undefined;
     const before = await snapshotErrors();
-    const unguard = await guardRequests(existingChrome ? page : page.context(), violations, extra);
+    const unguard = await guardRequests(existingChrome ? page : page.context(), violations, extra, testInfo.tags.includes('@detalle-f5'));
     const monitor = observeBrowser(page);
     const sca2 = new ReadOnlySCA2(page, extra);
     try {
