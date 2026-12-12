@@ -1,6 +1,6 @@
 # SCA2 — Unificar la caché de cabecera por póliza
 
-**Estado:** diagnóstico de solo lectura en TEST. No se publicó el cambio porque unificar directamente las filas puede cambiar los datos mostrados.
+**Estado:** se eligió reutilizar la fila del alta al crear la solicitud, sin añadir una tabla. No se publicó en TEST: la promoción debe impedir que una escritura concurrente vuelva a asignar una fila que ya pertenece a una solicitud.
 
 ## Por qué hay más de una fila
 
@@ -12,8 +12,12 @@ En la muestra de TEST, 63 de 577 pólizas analizadas tenían más de una fila: 5
 
 La tabla también se consulta por solicitud para mostrar datos y trasladarlos al histórico. Eliminar la fila de una solicitud puede dejar sin datos su cabecera. Además, algunas filas de una misma póliza difieren en campos como tipo de productor o carterización. La carterización usa el contexto del gestor y la renovación obtiene la clave de cliente para «Otras solicitudes» de fuentes distintas en alta y detalle.
 
-## Propuesta y comprobaciones para continuar
+## Diseño elegido y condición para publicarlo
 
-Separar la caché compartida de los datos propios de cada solicitud. La caché nueva tendría una clave única por número de póliza textual, conservando ceros iniciales. Antes de migrar, comprobar qué campos se pueden compartir sin cambiar la cabecera y cómo preservar los dependientes del contexto. Mantener el vencimiento a las 05:00 de Madrid del día siguiente y la consulta de «Otras solicitudes» en vivo. Un fallo o una invalidación de caché seguirá pudiendo requerir una carga en vivo.
+Cuando ya exista la fila de la solicitud, actualizarla. Si no existe, reutilizar el ID físico de la fila `POL-<póliza>` y asignarle el ID definitivo **solo si la fila sigue teniendo la clave provisional en el instante de la escritura**. Mantener el payload de detalle y su vencimiento a las 05:00 de Madrid del día siguiente. No reasignar nunca una fila con un ID de otra solicitud.
 
-El nuevo esquema y la migración deben gestionarse con Liquibase y rollback, sin eliminar los datos por solicitud. El corte debe contemplar en conjunto el lector, la renovación, la invalidación, los procesos de alta, reintento y refresco, y el archivo histórico. Para verificarlo, comparar alta y detalle antes y después con pólizas ya cacheadas, comprobar que se mantiene la cabecera para distintos contextos, verificar la invalidación y el archivo y confirmar una única fila en la nueva caché incluso con escrituras concurrentes.
+El nodo «Write Datos» identifica la fila antes de escribir por su ID físico. Ese nodo no permite exigir que la clave anterior aún sea `POL-<póliza>`. Si dos caminos retienen el mismo ID físico, el segundo puede sobrescribir la clave del primero sin infringir el índice único de solicitud. Esto incluye una renovación del alta iniciada antes de la promoción. Coordinar la promoción y la escritura provisional mediante una operación atómica, gestionada por Liquibase con rollback, sin cambiar de tabla.
+
+Para altas posteriores, no crear una fila provisional si ya existe una fila de solicitud de esa póliza. Si reutilizar su cabecera cambia datos dependientes del contexto, cargar en vivo sin escribir. La garantía de una fila se aplica a la transición del alta provisional a la primera solicitud, no a casos con varias solicitudes reales que deban conservar sus datos.
+
+Antes de empaquetar, comprobar con una póliza ya cacheada que permanece el mismo ID físico y solo cambia su clave, que alta y detalle muestran los datos correctos y que repetir o solapar una renovación con la promoción no revierte la clave. También comprobar que una segunda solicitud real conserva la fila de la primera.
