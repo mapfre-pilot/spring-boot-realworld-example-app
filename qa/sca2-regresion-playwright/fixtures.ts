@@ -1,10 +1,11 @@
-import { test as base, expect, type BrowserContext } from '@playwright/test';
+import { chromium, test as base, expect, type BrowserContext } from '@playwright/test';
 import { authMode, baseURL, paths, storagePath } from './settings.ts';
 import { guardRequests, ReadOnlySCA2 } from './read-only.ts';
 import { observeBrowser } from './observations.ts';
 import { snapshotErrors } from './records.ts';
 
 type Storage = Awaited<ReturnType<BrowserContext['storageState']>>;
+const existingChrome = process.env.SCA2_EXISTING_CHROME === '1';
 
 export const sessionTest = base.extend<{}, { appianState: Storage | string }>({
   appianState: [async ({ browser }, use) => {
@@ -42,15 +43,46 @@ export const sessionTest = base.extend<{}, { appianState: Storage | string }>({
 });
 
 export const test = sessionTest.extend<{ sca2: ReadOnlySCA2 }>({
-  sca2: async ({ page, context }, use, testInfo) => {
+  ...(existingChrome ? {
+    browser: [async ({}, use) => {
+      if (authMode !== 'sso') throw new Error('El Chrome existente requiere AUTH_MODE=sso.');
+      const browser = await chromium.connectOverCDP('http://localhost:29229', { isLocal: true });
+      try {
+        await use(browser);
+      } finally {
+        await browser.close();
+      }
+    }, { scope: 'worker' }] as const,
+    page: async ({ browser }, use, testInfo) => {
+      const path = testInfo.tags.includes('@convivencia') ? paths.convivencia : paths.buscador;
+      const tabs = browser.contexts().flatMap(context => context.pages()).filter(page =>
+        page.url() === baseURL + path);
+      if (tabs.length !== 1) throw new Error(`Deja abierta una sola pestaña autenticada en ${path}.`);
+      const page = tabs[0];
+      const video = testInfo.outputPath('chrome.webm');
+      await page.screencast.start({ path: video, size: { width: 1280, height: 800 } });
+      try {
+        await use(page);
+      } finally {
+        await page.screencast.stop();
+        await testInfo.attach('Vídeo', { path: video, contentType: 'video/webm' });
+      }
+    },
+  } : {}),
+  sca2: async ({ page }, use, testInfo) => {
     const violations: string[] = [];
-    const monitor = observeBrowser(page);
     const extra = testInfo.tags.includes('@anl') ? 'anl' : testInfo.tags.includes('@convivencia') ? 'convivencia' : undefined;
     const before = await snapshotErrors();
-    await guardRequests(context, violations, extra);
+    const unguard = await guardRequests(existingChrome ? page : page.context(), violations, extra);
+    const monitor = observeBrowser(page);
     const sca2 = new ReadOnlySCA2(page, extra);
-    await use(sca2);
-    await monitor.finish(testInfo);
+    try {
+      await use(sca2);
+      await monitor.finish(testInfo);
+    } finally {
+      monitor.stop();
+      await unguard();
+    }
     const after = await snapshotErrors();
     const newErrors = before && after ? [...after].filter(id => !before.has(id)) : null;
     await testInfo.attach('SCA2 Error / Solicitud frente a CORE', {

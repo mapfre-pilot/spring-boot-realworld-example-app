@@ -111,9 +111,18 @@ test('Operador SSO: el buscador no ofrece pestañas de administración', { tag: 
   await sca2.open('buscador');
   await expect(page.getByText(lastRequests, { exact: true })).toBeVisible();
   const header = page.getByRole('banner');
-  await expect(header.getByRole('link', { name: 'Solicitudes anulación', exact: true })).toBeVisible();
-  await expect(header.getByRole('link', { name: 'Errores', exact: true })).toHaveCount(0);
-  await expect(header.getByRole('link', { name: 'Gestiones mantenimiento', exact: true })).toHaveCount(0);
+  const navigation = header.getByRole('button', { name: 'Navegación', exact: true });
+  const collapsed = await navigation.isVisible();
+  if (collapsed) await navigation.click();
+  try {
+    await expect(page).toHaveTitle(/Solicitudes anulación/);
+    if (!collapsed) await expect(header.getByRole('link', { name: 'Solicitudes anulación', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Errores', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Gestiones mantenimiento', exact: true })).toHaveCount(0);
+    await expect(page.locator(`a[href$="${paths.errores}"], a[href$="${paths.mantenimiento}"]`)).toHaveCount(0);
+  } finally {
+    if (collapsed) await navigation.click();
+  }
 });
 
 test('TASK-99: Refrescar mantiene el filtro Automóviles sin navegar', { tag: '@buscador' }, async ({ sca2, page }) => {
@@ -153,7 +162,8 @@ test('TASK-95: las solicitudes visibles del NUUMA coinciden con CORE', { tag: ['
 });
 
 test('TASK-102: el operador no piloto abre el buscador clásico sin parámetros', { tag: ['@convivencia', '@sso'] }, async ({ sca2, page }) => {
-  test.skip(authMode !== 'sso' || process.env.SCA2_NO_PILOTO !== '1', 'Requiere SSO de JJGONZ2 y comprobar el grupo SCA2 Piloto.');
+  test.skip(authMode !== 'sso' || process.env.SCA2_NO_PILOTO !== '1',
+    'Requiere SSO de un operador y comprobar que no pertenece a SCA2 Piloto ni a SCA2 Supervisores.');
   await sca2.open('convivencia');
   await expect(page.getByText('Buscar solicitud por', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refrescar', exact: true })).toHaveCount(0);

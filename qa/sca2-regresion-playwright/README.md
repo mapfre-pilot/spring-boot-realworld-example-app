@@ -41,6 +41,8 @@ npm test
 
 El script abre Chrome y selecciona **SSO Mapfre NO PRO**. Completa tú el inicio de sesión y el MFA si procede. Al volver al buscador, el script guarda la sesión y cierra Chrome. No hace falta volver a pasar por Microsoft en cada test. Si la sesión caduca, elimina el fichero anterior y repite `npm run login`. El script no sobrescribe un fichero existente. Usa un estado separado por cuenta; no lo adjuntes ni lo subas a Git. En PowerShell, usa `$env:AUTH_MODE = 'sso'`, `$env:SCA2_PROFILE = 'operador'` y `$env:STORAGE_STATE = '.auth/operador.json'`.
 
+Para reutilizar una sesión de Chrome de escritorio ya autenticada en el CDP local `29229`, deja una sola pestaña en el buscador SCA2 (o en Decidir Acción para TASK-102). Con `AUTH_MODE=sso SCA2_PROFILE=operador SCA2_EXISTING_CHROME=1`, el Bloque 1 usa esa pestaña: no ejecuta el login, no necesita `STORAGE_STATE` y guarda un vídeo por caso sin cerrar Chrome. Selecciona el caso correspondiente a la cuenta de la pestaña con `--grep`. No uses esta opción para el Bloque 2.
+
 ## 3. Ejecutar y consultar resultados
 
 ```sh
@@ -55,7 +57,7 @@ También puedes filtrar por `@cuadro`, `@mantenimiento`, `@permisos` y `@sso`. C
 
 Para comprobar altas nuevas de errores por caso en el Bloque 1, configura `SCA2_MCP_TEST` con la ruta absoluta al launcher STDIO de Appian Dev MCP TEST aprobado por el equipo. Se fuerza TEST y modo `readonly` y solo se usa `listRecordData`. Una variación de `SCA2 Error` es global; no prueba que la haya producido el caso. Si no hay MCP, el informe lo indica y no acredita ese control. No hay tramites que contrastar con CORE en este bloque.
 
-Para TASK-95 ejecuta con el operador SSO y pasa en `SCA2_CORE_ULTIMAS` los IDs separados por comas de la consulta de CORE para el mismo NUUMA, cruzados con los records activo/histórico y el ámbito del listado. No pulses Buscar con una póliza real. Para TASK-102 verifica primero por MCP que JJGONZ2 no pertenece a `SCA2 Piloto`, usa su sesión y `SCA2_NO_PILOTO=1`. En una estación donde Playwright no encuentre Chrome, `CHROME_EXECUTABLE` permite indicar el binario de escritorio.
+Para TASK-95 ejecuta con el operador SSO y pasa en `SCA2_CORE_ULTIMAS` los IDs separados por comas de la consulta de CORE para el mismo NUUMA, cruzados con los records activo/histórico y el ámbito del listado. No pulses Buscar con una póliza real. Para TASK-102 usa SISANS y `SCA2_NO_PILOTO=1`, tras verificar por MCP que no pertenece a `SCA2 Piloto` ni a `SCA2 Supervisores`. El secreto de JJGONZ2 está caducado; no lo reintentes. En una estación donde Playwright no encuentre Chrome, `CHROME_EXECUTABLE` permite indicar el binario de escritorio.
 
 **Octane:** usa `test-results/junit.xml` como entrada de la integración de resultados de pruebas automatizadas del pipeline de QA (formato JUnit). Si QA usa un publicador de resultados, configúralo para recoger el XML también si Playwright falla y asociarlo al mismo build/despliegue. El informe HTML y el XML son distintos; no se importa el ZIP HTML como JUnit. La suite no envía nada a Octane por sí sola. Los IDs de la tabla son trazabilidad documental, no vinculan automáticamente las pruebas a casos manuales de Octane.
 

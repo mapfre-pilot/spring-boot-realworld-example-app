@@ -1,4 +1,4 @@
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { baseURL, paths } from './settings.ts';
 
 type Screen = keyof typeof paths;
@@ -7,8 +7,8 @@ const blockedEndpoint = /(?:\/|^)(?:webapi|process-models?|processes?|tasks?|act
 const noBusinessData = 'sca2-playwright-control-sin-coincidencia';
 const sailError = /^(?:An error occurred|Se ha producido un error)(?:[.!:]|\s|$)/i;
 
-export async function guardRequests(context: BrowserContext, violations: string[], extra?: Screen) {
-  await context.route('**/*', async route => {
+export async function guardRequests(target: BrowserContext | Page, violations: string[], extra?: Screen) {
+  const handle = async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = decodeURIComponent(url.pathname);
@@ -30,7 +30,9 @@ export async function guardRequests(context: BrowserContext, violations: string[
       return;
     }
     await route.continue();
-  });
+  };
+  await target.route('**/*', handle);
+  return () => target.unroute('**/*', handle);
 }
 
 export class ReadOnlySCA2 {
@@ -41,7 +43,7 @@ export class ReadOnlySCA2 {
     if (!(allowedScreens.has(path) || screen === this.extra)) {
       throw new Error('Pantalla no autorizada.');
     }
-    await this.page.goto(path, { waitUntil: 'domcontentloaded' });
+    await this.page.goto(baseURL + path, { waitUntil: 'domcontentloaded' });
     await expect(this.page).toHaveURL(baseURL + path);
   }
 
