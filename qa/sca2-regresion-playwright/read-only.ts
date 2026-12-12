@@ -1,14 +1,14 @@
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { baseURL, paths } from './settings.ts';
 
 type Screen = keyof typeof paths;
-const allowedScreens = new Set<string>(Object.values(paths));
+const allowedScreens = new Set<string>([paths.buscador, paths.errores, paths.mantenimiento]);
 const blockedEndpoint = /(?:\/|^)(?:webapi|process-models?|processes?|tasks?|actions?|start-?process|start-?action|mecaniz[^/?]*)(?=\/|$)/i;
 const noBusinessData = 'sca2-playwright-control-sin-coincidencia';
 const sailError = /^(?:An error occurred|Se ha producido un error)(?:[.!:]|\s|$)/i;
 
-export async function guardRequests(context: BrowserContext, violations: string[]) {
-  await context.route('**/*', async route => {
+export async function guardRequests(target: BrowserContext | Page, violations: string[], extra?: Screen) {
+  const handle = async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = decodeURIComponent(url.pathname);
@@ -20,7 +20,8 @@ export async function guardRequests(context: BrowserContext, violations: string[
     if (
       url.origin !== baseURL ||
       blockedEndpoint.test(path) ||
-      (document && (request.method() !== 'GET' || !allowedScreens.has(path) || url.search !== ''))
+      (document && (request.method() !== 'GET' ||
+        !(allowedScreens.has(path) || (extra && path === paths[extra])) || url.search !== ''))
     ) {
       if (!optionalAsset) {
         violations.push(document ? 'Navegación fuera de las pantallas de consulta' : 'Petición fuera del sitio o a un endpoint no permitido');
@@ -29,16 +30,20 @@ export async function guardRequests(context: BrowserContext, violations: string[
       return;
     }
     await route.continue();
-  });
+  };
+  await target.route('**/*', handle);
+  return () => target.unroute('**/*', handle);
 }
 
 export class ReadOnlySCA2 {
-  constructor(private readonly page: Page) {}
+  constructor(private readonly page: Page, private readonly extra?: Screen) {}
 
   async open(screen: Screen) {
     const path = paths[screen];
-    if (!allowedScreens.has(path)) throw new Error('Pantalla no autorizada.');
-    await this.page.goto(path, { waitUntil: 'domcontentloaded' });
+    if (!(allowedScreens.has(path) || screen === this.extra)) {
+      throw new Error('Pantalla no autorizada.');
+    }
+    await this.page.goto(baseURL + path, { waitUntil: 'domcontentloaded' });
     await expect(this.page).toHaveURL(baseURL + path);
   }
 

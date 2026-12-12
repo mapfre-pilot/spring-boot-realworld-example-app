@@ -3,7 +3,11 @@ import { dirname } from 'node:path';
 import { chromium } from '@playwright/test';
 import { baseURL, paths, storagePath } from './settings.ts';
 
-const browser = await chromium.launch({ channel: 'chrome', headless: false });
+const browser = await chromium.launch({
+  channel: 'chrome',
+  headless: false,
+  executablePath: process.env.CHROME_EXECUTABLE,
+});
 try {
   const context = await browser.newContext({ locale: 'es-ES' });
   const page = await context.newPage();

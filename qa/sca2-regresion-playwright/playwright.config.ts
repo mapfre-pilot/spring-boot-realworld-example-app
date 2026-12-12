@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { baseURL } from './settings.ts';
+import { authMode, baseURL } from './settings.ts';
 
 export default defineConfig({
   testMatch: '*.spec.ts',
@@ -14,10 +14,13 @@ export default defineConfig({
   ],
   use: {
     baseURL,
+    ...(authMode === 'sso' ? {
+      channel: 'chrome',
+      headless: false,
+      ...(process.env.CHROME_EXECUTABLE ? { launchOptions: { executablePath: process.env.CHROME_EXECUTABLE } } : {}),
+    } : {}),
     locale: 'es-ES',
     serviceWorkers: 'block',
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: 'on',
   },
 });

@@ -4,6 +4,7 @@ import { authMode, baseURL, paths, profile } from './settings.ts';
 const lastRequests = 'Últimas solicitudes gestionadas';
 const errorHeading = /^Bandeja de errores \(\d+\)$/;
 
+test.describe('Bloque 1 · Sin gastar pólizas', { tag: '@bloque1' }, () => {
 test('Entrada al buscador nativo y navegación de administrador', { tag: ['@smoke', '@permisos'] }, async ({ sca2, page }) => {
   test.skip(profile !== 'admin', 'La cuenta de esta ejecución no es administradora.');
   await sca2.open('buscador');
@@ -91,6 +92,11 @@ test.describe('Consultas de administrador', () => {
     await expect(page.getByRole('combobox', { name: 'Origen de la póliza', exact: true })).toBeVisible();
   });
 
+  test('TASK-96: el cuadro distingue las solicitudes con anulación realizada', { tag: '@cuadro' }, async ({ sca2, page }) => {
+    await sca2.open('mantenimiento');
+    await expect(page.getByText('Finalizada. Anulación realizada', { exact: true }).first()).toBeVisible();
+  });
+
   test('Mantenimiento: consulta la tabla de variables sin editar', { tag: '@mantenimiento' }, async ({ sca2, page }) => {
     await sca2.open('mantenimiento');
     await sca2.openVariables();
@@ -105,7 +111,81 @@ test('Operador SSO: el buscador no ofrece pestañas de administración', { tag: 
   await sca2.open('buscador');
   await expect(page.getByText(lastRequests, { exact: true })).toBeVisible();
   const header = page.getByRole('banner');
-  await expect(header.getByRole('link', { name: 'Solicitudes anulación', exact: true })).toBeVisible();
-  await expect(header.getByRole('link', { name: 'Errores', exact: true })).toHaveCount(0);
-  await expect(header.getByRole('link', { name: 'Gestiones mantenimiento', exact: true })).toHaveCount(0);
+  const navigation = header.getByRole('button', { name: 'Navegación', exact: true });
+  const collapsed = await navigation.isVisible();
+  if (collapsed) await navigation.click();
+  try {
+    await expect(page).toHaveTitle(/Solicitudes anulación/);
+    if (!collapsed) await expect(header.getByRole('link', { name: 'Solicitudes anulación', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Errores', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Gestiones mantenimiento', exact: true })).toHaveCount(0);
+    await expect(page.locator(`a[href$="${paths.errores}"], a[href$="${paths.mantenimiento}"]`)).toHaveCount(0);
+  } finally {
+    if (collapsed) await navigation.click();
+  }
+});
+
+test('TASK-99: Refrescar mantiene el filtro Automóviles sin navegar', { tag: '@buscador' }, async ({ sca2, page }) => {
+  await sca2.open('buscador');
+  await sca2.selectLine();
+  const filter = page.getByRole('combobox', { name: 'Línea de negocio', exact: true });
+  await expect(filter).toHaveText('Automóviles');
+  await page.getByRole('button', { name: 'Refrescar', exact: true }).click();
+  await expect(filter).toHaveText('Automóviles');
+  await expect(page).toHaveURL(baseURL + paths.buscador);
+  await expect(page.getByRole('row').filter({ has: page.getByRole('cell') })
+    .filter({ hasNot: page.getByRole('cell', { name: 'Automóviles', exact: true }) })).toHaveCount(0);
+});
+
+test('TASK-95: las solicitudes visibles del NUUMA coinciden con CORE', { tag: ['@buscador', '@sso'] }, async ({ sca2, page }) => {
+  const reference = process.env.SCA2_CORE_ULTIMAS;
+  test.skip(authMode !== 'sso' || !reference, 'Requiere SSO y los IDs de CORE para el mismo NUUMA, cruzados con SCA2.');
+  const expected = new Set(reference?.split(',').map(id => id.trim()));
+  expect(expected.size).toBeGreaterThan(0);
+  expect([...expected].every(id => /^\d{8,20}$/.test(id))).toBe(true);
+  await sca2.open('buscador');
+  await expect(page.getByRole('columnheader', { name: 'Número solicitud', exact: true })).toBeVisible();
+  const rows = page.getByRole('row').filter({ has: page.getByRole('cell') });
+  const actual = new Set<string>();
+  const next = page.getByRole('button', { name: 'Página siguiente', exact: true });
+  for (;;) {
+    const first = rows.first().getByRole('cell').first();
+    await expect(first).toBeVisible();
+    for (const row of await rows.all()) actual.add((await row.getByRole('cell').first().innerText()).trim());
+    if (!(await next.count()) || !(await next.isEnabled())) break;
+    const initial = await first.innerText();
+    await sca2.paginate('siguiente');
+    await expect(first).not.toHaveText(initial);
+  }
+  expect([...actual].filter(id => !expected.has(id)).length, 'Solicitudes ajenas al NUUMA').toBe(0);
+  expect([...expected].filter(id => !actual.has(id)).length, 'Solicitudes esperadas ausentes').toBe(0);
+});
+
+test('TASK-102: el operador no piloto abre el buscador clásico sin parámetros', { tag: ['@convivencia', '@sso'] }, async ({ sca2, page }) => {
+  test.skip(authMode !== 'sso' || process.env.SCA2_NO_PILOTO !== '1',
+    'Requiere SSO de un operador y comprobar que no pertenece a SCA2 Piloto ni a SCA2 Supervisores.');
+  await sca2.open('convivencia');
+  await expect(page.getByText('Buscar solicitud por', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Refrescar', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Errores SCA2', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Gestión de mantenimiento SCA2', exact: true })).toHaveCount(0);
+});
+
+test('TASK-100: Reportes ANL acepta rango e impide uno invertido', { tag: '@anl' }, async ({ sca2, page }) => {
+  await sca2.open('anl');
+  await page.getByText('Reportes', { exact: true }).click();
+  await expect(page.getByText('Recibidas vs Concluidas', { exact: true })).toBeVisible();
+  await page.getByText('Desde/Hasta', { exact: true }).click();
+  const desde = page.getByRole('textbox', { name: /^Desde/ });
+  const hasta = page.getByRole('textbox', { name: /^Hasta/ });
+  await expect(desde).not.toHaveValue('');
+  await expect(hasta).not.toHaveValue('');
+  await expect(page.getByText('Recibidas vs Concluidas', { exact: true })).toBeVisible();
+  await hasta.fill('13/11/2026');
+  await hasta.press('Tab');
+  await desde.fill('14/11/2026');
+  await desde.press('Tab');
+  await expect(page.getByText('Indica un rango de fechas válido para ver los reportes.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Recibidas vs Concluidas', { exact: true })).toBeHidden();
+});
 });
