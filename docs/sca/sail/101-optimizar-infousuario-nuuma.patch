@@ -1,0 +1,277 @@
+--- a/SCA2_obtenerInfoUsuarioDTODelNUUMALogueado.sail
++++ b/SCA2_obtenerInfoUsuarioDTODelNUUMALogueado.sail
+@@ -8,214 +8,70 @@
+   /*Obtenemos los roles del usuario logueado*/
+   local!roles: rule!SCA2_obtenerRolPerfilSubperfil(nuuma: local!nuuma),
+ 
+-  /*Obtenemos los grupos a los que pertenece, habría que ordenarlos por prioridades en el caso de pertenecer a mas de uno*/
+-  local!isUserMemberOfGroup: a!map(
+-    1: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_RM_AGENTE,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_AGENTE)
+-    ), 
+-    2: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_FRONT,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_FRONT)
+-    ),
+-    3: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_EXPERTO,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_EXPERTO)
+-    ),
+-    4: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_RECIBOS_CCR,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_RECIBOS_CCR)
+-    ),
+-    5: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_RM_OFICINA,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_OFICINA)
+-    ),
+-    6: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_RECIBOS_CCC,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_RECIBOS_CCC)
+-    ),
+-    7: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_CONSULTA,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_CONSULTA)
+-    ),
+-    8: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_TECNICO,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_TECNICO)
+-    ),
+-    9: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_CONTROL,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_CONTROL)
+-    ),
+-    10: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_RM_DT,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_DT)
+-    ),
+-    11: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_BK_EXPERTO_SI24,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_BK_EXPERTO_SI24)
+-    ),
+-    12: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_CENTRAL,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_CENTRAL)
+-    ),
+-    13: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_SA,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_SA)
+-    ),
+-    14: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_CENTRAL_AT,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_CENTRAL_AT)
+-    ),
+-    15: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_RM_AGENTE_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_AGENTE_TEST)
+-    ), 
+-    16: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_FRONT_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_FRONT_TEST)
+-    ),
+-    17: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_EXPERTO_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_EXPERTO_TEST)
+-    ),
+-    18: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_RECIBOS_CCR_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_RECIBOS_CCR_TEST)
+-    ),
+-    19: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_RM_OFICINA_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_OFICINA_TEST)
+-    ),
+-    20: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_RECIBOS_CCC_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_RECIBOS_CCC_TEST)
+-    ),
+-    21: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_CONSULTA_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_CONSULTA_TEST)
+-    ),
+-    22: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_TECNICO_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_TECNICO_TEST)
+-    ),
+-    23: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_CONTROL_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_CONTROL_TEST)
+-    ),
+-    24: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_RM_DT_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_DT_TEST)
+-    ),
+-    25: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_BK_EXPERTO_SI24_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_BK_EXPERTO_SI24_TEST)
+-    ),
+-    26: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_CENTRAL_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_CENTRAL_TEST)
+-    ),
+-    27: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_SI24_SA_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_SA_TEST)
+-    ),
+-    28: a!map(
+-      GRUPO: cons!SCA2_GRP_CE_MF_CENTRAL_AT_TEST,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_CENTRAL_AT_TEST)
+-    ),
+-    29: a!map(
+-      GRUPO: cons!SCA2_GRP_PROCESO,
+-      ES_MIEMBRO: a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_PROCESO)
++  /* El orden de la lista es la prioridad del subperfil. Para el perfil, 1 es la prioridad más alta y 7 no aporta perfil. */
++  local!groups: {
++    a!map(group: cons!SCA2_GRP_CE_RM_AGENTE, profilePriority: 1),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_FRONT, profilePriority: 2),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_EXPERTO, profilePriority: 2),
++    a!map(group: cons!SCA2_GRP_CE_MF_RECIBOS_CCR, profilePriority: 3),
++    a!map(group: cons!SCA2_GRP_CE_RM_OFICINA, profilePriority: 1),
++    a!map(group: cons!SCA2_GRP_CE_MF_RECIBOS_CCC, profilePriority: 3),
++    a!map(group: cons!SCA2_GRP_CE_CONSULTA, profilePriority: 7),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_TECNICO, profilePriority: 2),
++    a!map(group: cons!SCA2_GRP_CE_MF_CONTROL, profilePriority: 5),
++    a!map(group: cons!SCA2_GRP_CE_RM_DT, profilePriority: 4),
++    a!map(group: cons!SCA2_GRP_CE_MF_BK_EXPERTO_SI24, profilePriority: 7),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_CENTRAL, profilePriority: 7),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_SA, profilePriority: 2),
++    a!map(group: cons!SCA2_GRP_CE_MF_CENTRAL_AT, profilePriority: 6),
++    a!map(group: cons!SCA2_GRP_CE_RM_AGENTE_TEST, profilePriority: 1),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_FRONT_TEST, profilePriority: 2),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_EXPERTO_TEST, profilePriority: 2),
++    a!map(group: cons!SCA2_GRP_CE_MF_RECIBOS_CCR_TEST, profilePriority: 3),
++    a!map(group: cons!SCA2_GRP_CE_RM_OFICINA_TEST, profilePriority: 1),
++    a!map(group: cons!SCA2_GRP_CE_MF_RECIBOS_CCC_TEST, profilePriority: 3),
++    a!map(group: cons!SCA2_GRP_CE_CONSULTA_TEST, profilePriority: 7),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_TECNICO_TEST, profilePriority: 2),
++    a!map(group: cons!SCA2_GRP_CE_MF_CONTROL_TEST, profilePriority: 5),
++    a!map(group: cons!SCA2_GRP_CE_RM_DT_TEST, profilePriority: 4),
++    a!map(group: cons!SCA2_GRP_CE_MF_BK_EXPERTO_SI24_TEST, profilePriority: 7),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_CENTRAL_TEST, profilePriority: 7),
++    a!map(group: cons!SCA2_GRP_CE_MF_SI24_SA_TEST, profilePriority: 2),
++    a!map(group: cons!SCA2_GRP_CE_MF_CENTRAL_AT_TEST, profilePriority: 6),
++    a!map(group: cons!SCA2_GRP_PROCESO, profilePriority: 7)
++  },
++  local!memberships: a!forEach(
++    items: local!groups,
++    expression: a!localVariables(
++      local!isMember: a!isUserMemberOfGroup(local!loggedInUser, fv!item.group),
++      a!map(
++        group: fv!item.group,
++        isMember: local!isMember,
++        profilePriority: if(local!isMember, fv!item.profilePriority, 7)
++      )
+     )
+   ),
+-
+-  /*Calculamos a qué grupos pertenece el usuario*/
+-  local!isUserMemberOfGroupBoleean: {
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"1", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"2", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"3", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"4", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"5", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"6", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"7", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"8", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"9", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"10", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"11", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"12", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"13", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"14", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"15", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"16", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"17", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"18", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"19", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"20", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"21", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"22", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"23", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"24", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"25", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"26", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"27", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"28", "ES_MIEMBRO"}),
+-    reduce(index(_,_,null), local!isUserMemberOfGroup, {"29", "ES_MIEMBRO"})
+-  },
+-  local!groupMemberIndex: wherecontains(true, local!isUserMemberOfGroupBoleean),
+-
+-  /*Obtenemos el subperfil en base al grupo al que pertenece*/
++  local!memberIndexes: wherecontains(true, toboolean(local!memberships.isMember)),
+   local!codSubPerfil: if(
+-    a!isNullOrEmpty(local!groupMemberIndex),
++    a!isNullOrEmpty(local!memberIndexes),
+     null,
+-    substitute(substitute(group(reduce(
+-    index(_,_,null),
+-    local!isUserMemberOfGroup,
+-    {tostring(index(local!groupMemberIndex, 1, null)), "GRUPO"}
+-  ), "groupName"), "SCA_", ""),"old","")),
+-
+-  /*Obtenemos el perfil en base al grupo al que pertenece*/
+-  local!codPerfil: a!match(
+-    value: local!loggedInUser,
+-    whenTrue: or(
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_AGENTE), 
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_OFICINA),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_AGENTE_TEST), 
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_OFICINA_TEST)
+-    ),
+-    then: cons!SCA2_TXT_PERFIL_CE_RM,
+-    whenTrue: or(
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_SA),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_TECNICO),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_EXPERTO),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_FRONT),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_SA_TEST),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_TECNICO_TEST),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_EXPERTO_TEST),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_SI24_FRONT_TEST)
+-    ),
+-    then: cons!SCA2_TXT_PERFIL_CE_MF_SI24,
+-    whenTrue: or(
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_RECIBOS_CCC),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_RECIBOS_CCR),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_RECIBOS_CCC_TEST),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_RECIBOS_CCR_TEST)
+-    ),
+-    then: cons!SCA2_TXT_PERFIL_CE_MF_RECIBOS,
+-    whenTrue: or(
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_DT),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_RM_DT_TEST)
+-    ),
+-    then: cons!SCA2_TXT_PERFIL_CE_RM_DT,
+-    whenTrue: or(
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_CONTROL),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_CONTROL_TEST)
+-    ),
+-    then: cons!SCA2_TXT_PERFIL_CE_MF_CONTROL,
+-    whenTrue: or(
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_CENTRAL_AT),
+-      a!isUserMemberOfGroup(local!loggedInUser, cons!SCA2_GRP_CE_MF_CENTRAL_AT_TEST)
+-    ),
+-    then: cons!SCA2_TXT_PERFIL_CE_MF_CENTRAL_AT,
+-    default: ""
++    a!localVariables(
++      local!subProfileGroup: index(local!memberships, index(local!memberIndexes, 1, null), null).group,
++      substitute(substitute(group(local!subProfileGroup, "groupName"), "SCA_", ""), "old", "")
++    )
++  ),
++  local!codPerfil: index(
++    {
++      cons!SCA2_TXT_PERFIL_CE_RM,
++      cons!SCA2_TXT_PERFIL_CE_MF_SI24,
++      cons!SCA2_TXT_PERFIL_CE_MF_RECIBOS,
++      cons!SCA2_TXT_PERFIL_CE_RM_DT,
++      cons!SCA2_TXT_PERFIL_CE_MF_CONTROL,
++      cons!SCA2_TXT_PERFIL_CE_MF_CENTRAL_AT,
++      ""
++    },
++    min(local!memberships.profilePriority),
++    ""
+   ),
+ 
+   /*Devolvemos la estructura de usuario + roles*/
