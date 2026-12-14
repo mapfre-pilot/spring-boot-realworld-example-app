@@ -22,16 +22,23 @@ Los seis objetos están en `SCA2 Mejoras 14-12-2026` (`631885f9-062b-44b1-b54c-9
 
 | Objeto | UUID | Versión |
 |---|---|---|
-| `SCA2_AltaSolicitudPage` | `_a-0000f069-4f37-8000-9cc8-011c48011c48_20055716` | 66 → 67 |
+| `SCA2_AltaSolicitudPage` | `_a-0000f069-4f37-8000-9cc8-011c48011c48_20055716` | 66 → 67 → 68 |
 | `SCA2_simularAnulacion` | `_a-0000f069-4f37-8000-9cc8-011c48011c48_20051692` | 21 → 22 |
 | `SCA2_simularAnulacionAltaNse` | `_a-0000f069-4f37-8000-9cc8-011c48011c48_20051650` | 3 → 4 |
 | `SCA2_simularAnulacionPoliza` | `_a-0000f069-4f37-8000-9cc8-011c48011c48_20051194` | 3 → 4 |
-| `SCA2_simularAnulacionPolizaRest` (nueva) | `_a-0000f0bf-3e32-8000-9d57-011c48011c48_5885190` | 2 |
-| `SCA2_MecanizacionPrincipal` | `_a-0000f069-4f37-8000-9cc8-011c48011c48_20060481` | 25 → 26 |
+| `SCA2_simularAnulacionPolizaRest` (nueva) | `_a-0000f0bf-3e32-8000-9d57-011c48011c48_5885190` | 2 → 3 |
+| `SCA2_MecanizacionPrincipal` | `_a-0000f069-4f37-8000-9cc8-011c48011c48_20060481` | 25 → 26 → 27 |
 
 ## Verificación
 
 - `validateExpression` con las integraciones sustituidas por respuestas sintéticas: alta FORD (PRRA y validación), SOAP no FORD (catalogaciones 3 y 4; aceptación y reintento), regresión Hogar y selección REST/SOAP de mecanización. También se verificaron el cuerpo REST de PRRA y el normal, y el mapeo de respuestas REST de éxito, PRRA y error de transporte. Resultado: `{"hasErrors":false,"hasWarnings":false,"errors":[],"warnings":[]}`.
 - `testRule` sobre el adaptador publicado con entradas nulas y con `deteccionPRRA=true` sin póliza: `result=null`, `diagnostics.error=null`; no se invoca la integración.
 - Se releyeron las seis versiones en Appian y se compararon con las expresiones locales. Los respaldos de los cinco objetos preexistentes están en `~/memory/appian_91b2ca/files/sca2-indicadores-hogar/` (`.antes-ford.sail`).
-- No se ejecutaron integraciones reales de catálogo o simulación FORD, altas, mecanizaciones ni ANL. No se comprobó la respuesta REST real ni la interfaz visualmente. Vida y wAutemis se revisaron por código, no con ejecuciones completas.
+- No se ejecutaron altas, mecanizaciones ni ANL ni se hicieron escrituras de datos. No se comprobó la interfaz visualmente. Vida y wAutemis se revisaron por código, no con ejecuciones completas.
+
+## Correcciones tras la prueba real en TEST
+
+- **Producto del catálogo FORD:** SCA clásico deriva el producto NSE-Autos de `COD_TIPO_VEHIC`: `00000006`, `00000007`, `00000008` y `00000019` → `AU02`; resto → `AU01`. SCA2 usaba `COD_CATEGORIA` y podía enviar un producto vacío. El alta aplica ahora la regla de SCA clásico solo a las peticiones de catálogo FORD (PRRA y validación); no cambia el producto persistido por el alta ni el cálculo de otros ramos.
+- **Contrato REST:** el adaptador clásico devuelve el JSON tal cual. El adaptador SCA2 traduce `listaControlesTecnicos` (incluidos `codigoControl`, `descripcion` y `tipoControl` → `codigo`, `nombre` y `tipoError`), `impDevolver` e `impReservar` al contrato SOAP. Mecanización usa la clave canónica `listaControlTecnico` para mostrar controles y detectar rechazos.
+- **Póliza FORD `2002600000010` (solicitud `15787985`):** con `COD_CLIENTE=004` y `COD_TIPO_VEHIC=00000009`, se envió `AU01` al catálogo (catalogación `4`, acuerdo `21`). `SCAC_posibilidadReservaPrima` devolvió HTTP 200 en vez de 404, pero `SCA2_posibilidadReservaPrima` devolvió `null` para la causa `0010`; el alta conserva el fallback `N`. El `testRule` del adaptador REST con reserva `N` devolvió `success=true`, `error=null`, control normalizado `192` («Anulación al efecto o a la fecha», `tipoError="1"`) y ambos importes normalizados a `0`.
+- **Consumidores:** las expresiones aisladas de alta y mecanización con controles REST de tipo `1`, `2` y `3`, y un control SOAP de tipo `2`, dieron `{"hasErrors":false,"hasWarnings":false,"errors":[],"warnings":[]}`. En mecanización, el tipo `2` se detecta como rechazo, los tipos `1` y `3` producen observaciones `00000001` y `00000005`, respectivamente, y los importes alimentan `mcaReservaPrima` e `importeRsvPrima`. Alta conserva su tratamiento previo de controles tipo `2`, que permite avanzar.
