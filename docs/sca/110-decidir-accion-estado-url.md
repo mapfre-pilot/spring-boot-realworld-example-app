@@ -1,4 +1,4 @@
-# 105 · SCA: tras el alta, Decidir Acción vuelve al inicio en vez de abrir la Contra Anulación
+# 110 · SCA: tras el alta, Decidir Acción vuelve al inicio en vez de abrir la Contra Anulación
 
 > Entorno: Appian TEST (`appian-dev-mcp-c90b`). Aplicación: **Sistema Comercial de Anulaciones** (SCA). Sustituye el cambio de [104](104-fachada-save-target.md).
 
@@ -18,7 +18,7 @@ Al entrar desde la decisora, dar de alta la solicitud y pulsar OK en «Su solici
 - `SCA_DecidirAccionPagina` v5 → v6: pasa los 10 parámetros de la página directamente a `SCA_DecidirAccion` (como en la v1). `numPolizaPopup`, `showDetalle` e `idSolicitud` siguen como locales. La página sigue con 10 entradas URL, el límite de Appian.
 - `SCA_DecidirAccion` v23 → v24: las condiciones que leen los flags usan `a!defaultValue(ri!x, false)`, para que una URL limpia (flags nulos) no falle. A las interfaces hijas se les sigue pasando `ri!x`, así que pueden guardar sobre ellos y no vuelve el error «save target».
 
-[Diff SAIL](sail/105-decidir-accion-estado-url.patch).
+[Diff SAIL](sail/110-decidir-accion-estado-url.patch).
 
 ## Verificación en TEST
 
