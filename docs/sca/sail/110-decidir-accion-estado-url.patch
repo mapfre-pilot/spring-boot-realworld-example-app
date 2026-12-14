@@ -1,0 +1,100 @@
+--- SCA_DecidirAccionPagina.v5.sail
++++ SCA_DecidirAccionPagina.v6.sail
+@@ -1,26 +1,20 @@
+ a!localVariables(
+-  local!error: a!defaultValue(ri!error, false),
+-  local!creacionSolicitud: a!defaultValue(ri!creacionSolicitud, false),
+-  local!revisionSolicitud: a!defaultValue(ri!revisionSolicitud, false),
+-  local!entradaDecisora: a!defaultValue(ri!entradaDecisora, false),
+-  local!showPopup: a!defaultValue(ri!showPopup, false),
+-  local!consultaSolicitud: a!defaultValue(ri!consultaSolicitud, false),
+   local!numPolizaPopup: null,
+   local!showDetalle: null,
+   local!idSolicitud: null,
+   rule!SCA_DecidirAccion(
+     mensajeError: ri!mensajeError,
+-    error: local!error,
++    error: ri!error,
+     numPoliza: ri!numPoliza,
+-    creacionSolicitud: local!creacionSolicitud,
++    creacionSolicitud: ri!creacionSolicitud,
+     codMensaje: ri!codMensaje,
+-    revisionSolicitud: local!revisionSolicitud,
+-    entradaDecisora: local!entradaDecisora,
++    revisionSolicitud: ri!revisionSolicitud,
++    entradaDecisora: ri!entradaDecisora,
+     numSolicitud: ri!numSolicitud,
+-    showPopup: local!showPopup,
++    showPopup: ri!showPopup,
+     numPolizaPopup: local!numPolizaPopup,
+     showDetalle: local!showDetalle,
+-    consultaSolicitud: local!consultaSolicitud,
++    consultaSolicitud: ri!consultaSolicitud,
+     idSolicitud: local!idSolicitud
+   )
+ )
+--- SCA_DecidirAccion.v23.sail
++++ SCA_DecidirAccion.v24.sail
+@@ -2,7 +2,7 @@
+   local!esPiloto: rule!SCA2_pilotoHabilitado(usuario: loggedInUser()),
+   local!esEntradaListado: and(
+     local!esPiloto,
+-    not(or(ri!entradaDecisora, ri!creacionSolicitud, ri!revisionSolicitud, ri!error, ri!showPopup, ri!showDetalle, ri!consultaSolicitud)),
++    not(or(a!defaultValue(ri!entradaDecisora, false), a!defaultValue(ri!creacionSolicitud, false), a!defaultValue(ri!revisionSolicitud, false), a!defaultValue(ri!error, false), a!defaultValue(ri!showPopup, false), a!defaultValue(ri!showDetalle, false), a!defaultValue(ri!consultaSolicitud, false))),
+     a!isNullOrEmpty(ri!numPoliza),
+     a!isNullOrEmpty(ri!idSolicitud),
+     a!isNullOrEmpty(ri!numPolizaPopup),
+@@ -199,13 +199,13 @@
+     ),
+     local!mostrarCabecera: and(
+       or(
+-        and(ri!creacionSolicitud, not(ri!showPopup)),
++        and(a!defaultValue(ri!creacionSolicitud, false), not(a!defaultValue(ri!showPopup, false))),
+         and(
+           or(
+             a!isNotNullOrEmpty(ri!numPoliza),
+             a!isNotNullOrEmpty(ri!numSolicitud)
+           ),
+-          ri!revisionSolicitud
++          a!defaultValue(ri!revisionSolicitud, false)
+         ),
+         and(
+           or(
+@@ -229,7 +229,7 @@
+         ),
+         
+       ),
+-      not(ri!showPopup)
++      not(a!defaultValue(ri!showPopup, false))
+     ),
+     local!esAccion: or(
+       local!interfazActiva = cons!SCA_TXT_ACCIONES[7],
+@@ -259,8 +259,8 @@
+       ),
+       if(
+         and(
+-          ri!entradaDecisora,
+-          not(ri!revisionSolicitud)
++          a!defaultValue(ri!entradaDecisora, false),
++          not(a!defaultValue(ri!revisionSolicitud, false))
+         ),
+         rule!SCA_PopUpDecisoraEstrategicas(
+           mensajeError: ri!mensajeError,
+@@ -275,7 +275,7 @@
+           
+         ),
+         if(
+-          ri!creacionSolicitud,
++          a!defaultValue(ri!creacionSolicitud, false),
+           rule!SCA_AltaSolicitudAnulacionPopUpEstrategicas(
+             poliza: ri!numPoliza,
+             showPopup: ri!showPopup,
+@@ -291,7 +291,7 @@
+                 a!isNotNullOrEmpty(ri!numPoliza),
+                 a!isNotNullOrEmpty(local!numSolicitudSeleccionada)
+               ),
+-              ri!revisionSolicitud
++              a!defaultValue(ri!revisionSolicitud, false)
+             ),
+             rule!SCA_DetalleSolicitudEstrategicas(
+               showWhen: true,
