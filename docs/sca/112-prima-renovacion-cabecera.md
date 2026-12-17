@@ -58,3 +58,9 @@ Con las pólizas pre-renovadas que facilitó ggalv10, `cargaCabecera` con `invoc
 | 0739388003864 | NO DISPONIBLE / NO DISPONIBLE («la póliza no existe» con compañía 41) |
 
 **Reversión:** restaurar `SCA2_obtenerDatosCabeceraLive` v7 desde el historial de Appian y quitar `SCA2_obtenerPolizaPrerenovada` del paquete.
+
+**En pantalla** (alta SCA2, CFERNA7, sin guardar la solicitud):
+
+| 0732600000527 | 0732600003262 | 0732600002478 (sin renovación) |
+| --- | --- | --- |
+| ![314.27€ / 330.95€](img/112-prima-0732600000527.png) | ![190.8€ / 214.37€](img/112-prima-0732600003262.png) | ![332.94€ / NO DISPONIBLE](img/112-prima-0732600002478.png) |
