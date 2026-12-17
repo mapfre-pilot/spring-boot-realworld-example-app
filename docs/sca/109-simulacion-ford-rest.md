@@ -48,3 +48,11 @@ Los seis objetos están en `SCA2 Mejoras 14-12-2026` (`631885f9-062b-44b1-b54c-9
 - SCA clásico y SCA2 v3 enviaban el origen vacío en la detección PRRA. Con la póliza `2002600000010`, el servicio devolvía `4000/4007` («El código canal origen del suplemento es un dato obligatorio»). El adaptador v4 reutiliza el origen `42` de la validación REST; no lo confunde con el canal de contratación SOAP `1`. La prueba directa con `codSpto="0"` y origen `42` devolvió HTTP 200.
 - El adaptador conserva el código completo, tanto si el cuerpo devuelve un texto como si devuelve una lista. Las aserciones sintéticas verificaron `4000` escalar, `4022` escalar y en lista, una lista sin `4022`, el texto de PRRA y una respuesta sin código, con `{"hasErrors":false,"hasWarnings":false,"errors":[],"warnings":[]}`.
 - `testRule` de `SCA2_simularAnulacionAltaNse` con esa póliza, tanto con `deteccionPRRA=true` como con `false`: `success=true`, `error=null`, control `192` (tipo `1`) e importes de devolución y reserva `0`. La póliza no produjo un `4022` real. La detección solo marca PRRA con `4022`; otro error de esa primera llamada no bloquea por sí solo el alta, que pasa a la validación normal.
+
+## Mecanización: reserva con importe válido
+
+En TEST, `SCA2_MecanizacionPrincipal` v29 muestra reserva «No» cuando el importe es nulo o cero. Para NSE-Autos (REST y SOAP) usa `importeReservar`; para NSE-Hogar conserva `importeDevolver`. Los importes decimales distintos de cero cuentan como reserva. En wAutemis conserva `confirReserva` si `importeOperacion` es distinto de cero.
+
+Si falla la simulación o falta el importe correspondiente, se muestra un error y se bloquea la anulación, incluso desde el aviso. Cero no bloquea una simulación correcta. No se modificaron los adaptadores ni la lógica de controles técnicos.
+
+`testRule` sobre la simulación FORD para `0005336166030` devolvió `success=true`, `error=null`, `importeDevolver=0` e `importeReservar=0`. Las comprobaciones aisladas de la lógica SAIL cubrieron importes nulos, cero y decimales, errores de simulación, Hogar y wAutemis: `{"hasErrors":false,"hasWarnings":false,"errors":[],"warnings":[]}`. No se ejecutó la anulación ni se verificó visualmente la pantalla.
