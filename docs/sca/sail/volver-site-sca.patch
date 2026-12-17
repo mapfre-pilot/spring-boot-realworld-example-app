@@ -1,0 +1,107 @@
+diff --git a/SCA2_AltaSolicitudPage.sail b/SCA2_AltaSolicitudPage.sail
+--- a/SCA2_AltaSolicitudPage.sail
++++ b/SCA2_AltaSolicitudPage.sail
+@@ -1462,7 +1462,7 @@
+                           value: a!richTextIcon(
+                             icon: "arrow-left",
+                             link: a!safeLink(
+-                              uri: "/suite/sites/sca2/page/buscador",
++                              uri: "/suite/sites/decidir-accion/page/decidiraccion",
+                               openLinkIn: "SAME_TAB"
+                             ),
+                             linkStyle: "STANDALONE",
+diff --git a/SCA2_DatosCabecera_Estrategicas.sail b/SCA2_DatosCabecera_Estrategicas.sail
+--- a/SCA2_DatosCabecera_Estrategicas.sail
++++ b/SCA2_DatosCabecera_Estrategicas.sail
+@@ -25,7 +25,7 @@
+                                   a!defaultValue(ri!esAccion, false),
+                                   if(
+                                     a!isNullOrEmpty(ri!linkVolverBuscador),
+-                                    a!safeLink(uri: a!urlForSite(sitePage: 'site!{bb62c468-0f71-4985-980a-6db65a9dc1f5}SCA2 Anulaciones.pages.{ee42d0ad-aae1-442e-be8e-3e954e6a193d}buscador'), openLinkIn: "SAME_TAB"),
++                                    a!safeLink(uri: a!urlForSite(sitePage: 'site!{ba2047e8-73c4-449c-8606-f31383f8dee2}SCA Decidir Accion.pages.{b8cd8b39-bf4e-4fd9-abb8-96027f9c803e}decidiraccion'), openLinkIn: "SAME_TAB"),
+                                     ri!linkVolverBuscador
+                                   ),
+                                   a!submitLink(
+diff --git a/SCA2_DetalleSolicitud.sail b/SCA2_DetalleSolicitud.sail
+--- a/SCA2_DetalleSolicitud.sail
++++ b/SCA2_DetalleSolicitud.sail
+@@ -1063,7 +1063,7 @@
+                                     if(
+                                       a!defaultValue(ri!desdeSca, false),
+                                       "/suite/sites/sca-site/page/b-squeda",
+-                                      "/suite/sites/sca2/page/buscador"
++                                      "/suite/sites/decidir-accion/page/decidiraccion"
+                                     )
+                                   ),
+                                   openLinkIn: "SAME_TAB"
+diff --git a/SCA2_DetalleSolicitud_HistPiloto.sail b/SCA2_DetalleSolicitud_HistPiloto.sail
+--- a/SCA2_DetalleSolicitud_HistPiloto.sail
++++ b/SCA2_DetalleSolicitud_HistPiloto.sail
+@@ -1153,7 +1153,7 @@
+                             value: a!richTextIcon(
+                               icon: "arrow-left",
+                               link: a!safeLink(
+-                                uri: "/suite/sites/sca2/page/buscador",
++                                uri: "/suite/sites/decidir-accion/page/decidiraccion",
+                                 openLinkIn: "SAME_TAB"
+                               ),
+                               linkStyle: "STANDALONE",
+diff --git a/SCA2_DetalleTareas.sail b/SCA2_DetalleTareas.sail
+--- a/SCA2_DetalleTareas.sail
++++ b/SCA2_DetalleTareas.sail
+@@ -738,8 +738,12 @@
+             ),
+             a!safeLink(
+               uri: a!urlForSite(
+-                sitePage: if(a!defaultValue(ri!desdeSca, false), 'site!{c8ed5d26-77ce-4878-9ee7-e85153335ae5}SCA_Site.pages.{89960782-05c2-448f-a7a7-e009a9080038}b-squeda', 'site!{bb62c468-0f71-4985-980a-6db65a9dc1f5}SCA2 Anulaciones.pages.{ee42d0ad-aae1-442e-be8e-3e954e6a193d}buscador'),
+-                urlParameters: a!map(idSolicitud: ri!idSolicitud)
++                sitePage: if(a!defaultValue(ri!desdeSca, false), 'site!{c8ed5d26-77ce-4878-9ee7-e85153335ae5}SCA_Site.pages.{89960782-05c2-448f-a7a7-e009a9080038}b-squeda', 'site!{ba2047e8-73c4-449c-8606-f31383f8dee2}SCA Decidir Accion.pages.{b8cd8b39-bf4e-4fd9-abb8-96027f9c803e}decidiraccion'),
++                urlParameters: if(
++                  a!defaultValue(ri!desdeSca, false),
++                  a!map(idSolicitud: ri!idSolicitud),
++                  a!map(numSolicitud: tointeger(ri!idSolicitud), mensajeError: "SCA2_DETALLE_PILOTO")
++                )
+               ),
+               openLinkIn: "SAME_TAB"
+             )
+@@ -1379,7 +1383,7 @@
+                         ),
+                         a!safeLink(
+                           uri: a!urlForSite(
+-                            sitePage: if(a!defaultValue(ri!desdeSca, false), 'site!{c8ed5d26-77ce-4878-9ee7-e85153335ae5}SCA_Site.pages.{89960782-05c2-448f-a7a7-e009a9080038}b-squeda', 'site!{bb62c468-0f71-4985-980a-6db65a9dc1f5}SCA2 Anulaciones.pages.{ee42d0ad-aae1-442e-be8e-3e954e6a193d}buscador')
++                            sitePage: if(a!defaultValue(ri!desdeSca, false), 'site!{c8ed5d26-77ce-4878-9ee7-e85153335ae5}SCA_Site.pages.{89960782-05c2-448f-a7a7-e009a9080038}b-squeda', 'site!{ba2047e8-73c4-449c-8606-f31383f8dee2}SCA Decidir Accion.pages.{b8cd8b39-bf4e-4fd9-abb8-96027f9c803e}decidiraccion')
+                           ),
+                           openLinkIn: "SAME_TAB"
+                         )
+@@ -1422,7 +1426,7 @@
+               ),
+               a!safeLink(
+                 uri: a!urlForSite(
+-                  sitePage: if(a!defaultValue(ri!desdeSca, false), 'site!{c8ed5d26-77ce-4878-9ee7-e85153335ae5}SCA_Site.pages.{89960782-05c2-448f-a7a7-e009a9080038}b-squeda', 'site!{bb62c468-0f71-4985-980a-6db65a9dc1f5}SCA2 Anulaciones.pages.{ee42d0ad-aae1-442e-be8e-3e954e6a193d}buscador')
++                  sitePage: if(a!defaultValue(ri!desdeSca, false), 'site!{c8ed5d26-77ce-4878-9ee7-e85153335ae5}SCA_Site.pages.{89960782-05c2-448f-a7a7-e009a9080038}b-squeda', 'site!{ba2047e8-73c4-449c-8606-f31383f8dee2}SCA Decidir Accion.pages.{b8cd8b39-bf4e-4fd9-abb8-96027f9c803e}decidiraccion')
+                 ),
+                 openLinkIn: "SAME_TAB"
+               )
+diff --git a/SCA2_DetalleTareas_HistPiloto.sail b/SCA2_DetalleTareas_HistPiloto.sail
+--- a/SCA2_DetalleTareas_HistPiloto.sail
++++ b/SCA2_DetalleTareas_HistPiloto.sail
+@@ -1108,8 +1108,8 @@
+           },
+           link: a!safeLink(
+             uri: a!urlForSite(
+-              sitePage: 'site!{bb62c468-0f71-4985-980a-6db65a9dc1f5}SCA2 Anulaciones.pages.{ee42d0ad-aae1-442e-be8e-3e954e6a193d}buscador',
+-              urlParameters: a!map(idSolicitud: ri!idSolicitud)
++              sitePage: 'site!{ba2047e8-73c4-449c-8606-f31383f8dee2}SCA Decidir Accion.pages.{b8cd8b39-bf4e-4fd9-abb8-96027f9c803e}decidiraccion',
++              urlParameters: a!map(numSolicitud: tointeger(ri!idSolicitud), mensajeError: "SCA2_DETALLE_PILOTO")
+             ),
+             openLinkIn: "SAME_TAB"
+           ),
+@@ -1939,7 +1939,7 @@
+                       ),
+                       link: a!safeLink(
+                         uri: a!urlForSite(
+-                          sitePage: 'site!{bb62c468-0f71-4985-980a-6db65a9dc1f5}SCA2 Anulaciones.pages.{ee42d0ad-aae1-442e-be8e-3e954e6a193d}buscador'
++                          sitePage: 'site!{ba2047e8-73c4-449c-8606-f31383f8dee2}SCA Decidir Accion.pages.{b8cd8b39-bf4e-4fd9-abb8-96027f9c803e}decidiraccion'
+                         ),
+                         openLinkIn: "SAME_TAB"
+                       ),
