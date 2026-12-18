@@ -1,0 +1,53 @@
+--- SCA2_obtenerDatosCabeceraLive-v7.sail
++++ SCA2_obtenerDatosCabeceraLive-v8.sail
+@@ -254,16 +254,20 @@
+     0,
+     length(wherecontains(tostring(year(today())), right(index(local!consultaSiniestrosPoliza, "siniestros", "fechaSiniestro", null), 4))) 
+   ),
+-  /*local!consultaPolizaPrerenovada: if(local!esAutemis, null, rule!SCA2_obtenerPolizaPrerenovada(*/
+-    /*'type!{http://ejb.cfsa.emklnconsultapolizaprerenovacion.app.mapfre.com/}mSEPObtenerPolizaPrerenovadaDTO'(*/
+-      /*pcodcia: tointeger(index(local!datosPoliza, "codcia", 0)),*/
+-      /*pnumpoliza: ri!numPoliza,*/
+-      /*pnumapli: 0,*/
+-      /*pmcasptotmp: "N",*/
+-      /*pmcaconsultaglobal: "S",*/
+-      /*pmcalk: "S",*/
+-    /*)*/
+-  /*)),*/
++  /*------------------- PRIMA DE RENOVACIÓN (SOAP pre-renovación, solo NSE) -------------------*/
++  local!consultaPolizaPrerenovada: if(
++    or(local!esAutemis, local!polizaVida),
++    null,
++    reduce(
++      index(_, _, null),
++      rule!SCA2_obtenerPolizaPrerenovada(numPoliza: ri!numPoliza, codCia: 41),
++      {"MSSObtenerPolizaPrerenovada", "poconpolizat", "array", 1}
++    )
++  ),
++  local!primaRenovacion: a!defaultValue(
++    reduce(index(_, _, null), local!consultaPolizaPrerenovada, {"planespago", "array", 1, "impprimatotal"}),
++    reduce(index(_, _, null), local!consultaPolizaPrerenovada, {"planespago", "array", 1, "impprimatotalperiodo"})
++  ),
+   /*local!obtenerEstructuraComercial: if(local!esAutemis, null, rule!SCA2_obtenerEstructuraComercial(cod_tercero_agt: index(local!datosAgente, "codterceroagt", null))),*/
+ 
+ 
+@@ -310,7 +314,6 @@
+     body: {
+       invocarCarterizacion:"true",
+       invocarEstruage:"true",
+-      invocarImportes:"true",
+       invocarSolicitud: "false",
+       numDocumento: index(local!datosPersonales, if(local!esAutemis, "NUM_DOCUM", "coddocum"), null),
+       claveProduccion: index(local!datosAgente, if(local!esAutemis, "CLAVE_PRODUCCION", "codterceroagt"), null),
+@@ -627,9 +630,9 @@
+           ),
+           " / ",
+           if(
+-            a!isNullOrEmpty(reduce(index(_, _, null), local!cabecera, {"respuestaImportes", "respuestaImportes", "dtrenovacion", "importe"})),
++            a!isNullOrEmpty(local!primaRenovacion),
+             "NO DISPONIBLE",
+-            concat(reduce(index(_, _, null), local!cabecera, {"respuestaImportes", "respuestaImportes", "dtrenovacion", "importe"}), "€")
++            concat(local!primaRenovacion, "€")
+           )
+         )
+       ),

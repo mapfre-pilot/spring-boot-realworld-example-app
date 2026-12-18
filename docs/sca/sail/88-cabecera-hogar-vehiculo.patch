@@ -1,0 +1,62 @@
+--- /home/ubuntu/memory/appian_91b2ca/files/sca2-cabecera-hogar-vehiculo/SCA2_DatosPoliza.before-v1.sail	2026-12-01 14:38:06.439293178 +0000
++++ /tmp/sca2_cabecera/SCA2_DatosPoliza.sail	2026-12-01 14:38:35.910355124 +0000
+@@ -115,7 +115,7 @@
+                       )
+                     }
+                   ),
+-                  /* Ocualta la columna Vehículo si es una póliza de vida y muestra el campo Ramo*/
++                  /* Oculta la columna Vehículo si es una póliza de Vida (muestra Ramo) o de Hogar (columna vacía) */
+                   if(
+                     local!tipoPoliza = cons!SCA2_TXT_VIDA_RIESGO,
+                     {
+@@ -140,25 +140,32 @@
+                         }
+                       )
+                     },
+-                    a!columnLayout(
+-                      contents: {
+-                        a!richTextDisplayField(
+-                          labelPosition: "COLLAPSED",
+-                          value: {
+-                            a!richTextItem(
+-                              text: "Vehículo" & char(10),
+-                              color: cons!SCA2_VAL_COLOR_GRIS_MEDIO
+-                            ),
+-                            a!richTextItem(
+-                              text: a!defaultValue(
+-                                value: index(ri!datosPoliza, "vehiculo", ""),
+-                                default: "-"
++                    if(
++                      or(
++                        local!tipoPoliza = cons!SCA2_TXT_NSE_HOGAR,
++                        upper(tostring(index(ri!datosPoliza, "lineaNegocio", ""))) = "HOGAR"
++                      ),
++                      a!columnLayout(),
++                      a!columnLayout(
++                        contents: {
++                          a!richTextDisplayField(
++                            labelPosition: "COLLAPSED",
++                            value: {
++                              a!richTextItem(
++                                text: "Vehículo" & char(10),
++                                color: cons!SCA2_VAL_COLOR_GRIS_MEDIO
+                               ),
+-                              style: "STRONG"
+-                            )
+-                          }
+-                        )
+-                      }
++                              a!richTextItem(
++                                text: a!defaultValue(
++                                  value: index(ri!datosPoliza, "vehiculo", ""),
++                                  default: "-"
++                                ),
++                                style: "STRONG"
++                              )
++                            }
++                          )
++                        }
++                      )
+                     )
+                   ),
+                   a!columnLayout(

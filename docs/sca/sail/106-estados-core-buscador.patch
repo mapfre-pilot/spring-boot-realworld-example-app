@@ -1,0 +1,121 @@
+--- a/SCA2_Buscador.sail
++++ b/SCA2_Buscador.sail
+@@ -138,6 +138,28 @@
+   local!fTipoDoc: a!refreshVariable(value: null, refreshOnVarChange: ri!vista),
+   local!fNumDoc: a!refreshVariable(value: null, refreshOnVarChange: ri!vista),
+   local!fEstado: a!refreshVariable(value: null, refreshOnVarChange: ri!vista),
++  local!etiquetasEstado: {
++    "Pendiente",
++    "Finalizada positivamente",
++    "Finalizado negativo con contraanulación",
++    "Finalizada no requerida contraanulación",
++    "Caducada",
++    "Cancelada",
++    "Pendiente de Autorizar",
++    "Finalizado autorizado (sí anulada)",
++    "Finalizada no autorizado (no anulada)"
++  },
++  local!valoresEstado: {
++    cons!SCA2_TXT_ESTADO_SOL_PENDIENTE,
++    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA_POSITIVO,
++    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA_NEG_CONTRA,
++    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA_NO_REQ,
++    cons!SCA2_TXT_ESTADO_SOL_CADUCADA,
++    "CANCELADA",
++    cons!SCA2_TXT_ESTADO_SOL_PENDIENTE_AUTORIZACION,
++    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA,
++    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA_SIN_ANULAR
++  },
+   local!fLineaNegocio: a!refreshVariable(value: null, refreshOnVarChange: ri!vista),
+   local!fMatricula: a!refreshVariable(value: null, refreshOnVarChange: ri!vista),
+   local!fBastidor: a!refreshVariable(value: null, refreshOnVarChange: ri!vista),
+@@ -2086,28 +2108,8 @@
+                                   placeholder: "-- Selecciona un estado --",
+                                   value: local!fEstado,
+                                   saveInto: local!fEstado,
+-                                  choiceLabels: {
+-                                    "Pendiente",
+-                                    "Finalizada positivamente",
+-                                    "Finalizado negativo con contraanulación",
+-                                    "Finalizada no requerida contraanulación",
+-                                    "Caducada",
+-                                    "Cancelada",
+-                                    "Pendiente de Autorizar",
+-                                    "Finalizado autorizado (sí anulada)",
+-                                    "Finalizada no autorizado (no anulada)"
+-                                  },
+-                                  choiceValues: {
+-                                    cons!SCA2_TXT_ESTADO_SOL_PENDIENTE,
+-                                    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA_POSITIVO,
+-                                    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA_NEG_CONTRA,
+-                                    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA_NO_REQ,
+-                                    cons!SCA2_TXT_ESTADO_SOL_CADUCADA,
+-                                    "CANCELADA",
+-                                    cons!SCA2_TXT_ESTADO_SOL_PENDIENTE_AUTORIZACION,
+-                                    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA,
+-                                    cons!SCA2_TXT_ESTADO_SOL_FINALIZADA_SIN_ANULAR
+-                                  },
++                                  choiceLabels: local!etiquetasEstado,
++                                  choiceValues: local!valoresEstado,
+                                   searchDisplay: "AUTO"
+                                 )
+                               }
+@@ -2132,6 +2134,11 @@
+                           or(local!mixta, local!mixtaAmpliada),
+                           rule!SCA2_BuscadorTablaPiloto(
+                             core: local!coreMixto,
++                            estadosCore: if(
++                              a!isNullOrEmpty(local!fEstado),
++                              {},
++                              index(local!etiquetasEstado, wherecontains(local!fEstado, local!valoresEstado), {})
++                            ),
+                             sca2: index(local!q, "data", {}),
+                             totalSca2: index(local!q, "totalCount", 0),
+                             numPoliza: local!fPolizaBusq,
+--- a/SCA2_BuscadorTablaPiloto.sail
++++ b/SCA2_BuscadorTablaPiloto.sail
+@@ -75,7 +75,14 @@
+           if(
+             local!origen = "SCA",
+             a!defaultValue(rule!SCA_D_EstadosSolicitud(estado: tostring(index(local!coreRow, "codEstSolic", null))), "-"),
+-            a!defaultValue(index(local!coreRow, "descEstSolic", null), index(local!coreRow, "codEstSolic", "-"))
++            if(
++              a!isNotNullOrEmpty(index(local!coreRow, "descEstSolic", null)),
++              index(local!coreRow, "descEstSolic", null),
++              a!defaultValue(
++                rule!SCA_D_EstadosSolicitud(estado: tostring(index(local!coreRow, "codEstSolic", null))),
++                "-"
++              )
++            )
+           )
+         ),
+         origen: local!origen,
+@@ -84,7 +91,18 @@
+       ))
+     )
+   )),
+-  local!filasMixtas: a!flatten(local!rows),
++  local!filasMixtas: if(
++    a!isNullOrEmpty(ri!estadosCore),
++    a!flatten(local!rows),
++    a!flatten(a!forEach(
++      items: a!flatten(local!rows),
++      expression: if(
++        or(fv!item.origen <> "CORE", contains(ri!estadosCore, tostring(fv!item.estado))),
++        fv!item,
++        {}
++      )
++    ))
++  ),
+   local!paginacionMixta: a!refreshVariable(
+     value: a!pagingInfo(startIndex: 1, batchSize: 10, sort: a!sortInfo(field: "fechaOrden", ascending: false)),
+     refreshOnVarChange: {local!filasMixtas, ri!modo}
+@@ -725,7 +743,7 @@
+       a!gridField_25r3(
+       label: "Solicitudes de la póliza",
+       emptyGridMessage: "No hay resultados para dicha búsqueda",
+-      data: if(a!isNullOrEmpty(local!rows), {}, todatasubset(a!flatten(local!rows), a!pagingInfo(startIndex: 1, batchSize: -1, sort: {
++      data: if(a!isNullOrEmpty(local!filasMixtas), {}, todatasubset(local!filasMixtas, a!pagingInfo(startIndex: 1, batchSize: -1, sort: {
+         a!sortInfo(field: "fecha", ascending: false), a!sortInfo(field: "idSolicitud", ascending: false)
+       })).data),
+       columns: {

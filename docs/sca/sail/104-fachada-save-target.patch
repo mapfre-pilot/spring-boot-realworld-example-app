@@ -1,0 +1,35 @@
+--- a/SCA_DecidirAccionPagina.sail	2026-12-14 07:39:59.615775851 +0000
++++ b/SCA_DecidirAccionPagina.sail	2026-12-14 07:39:59.616775851 +0000
+@@ -1,20 +1,26 @@
+ a!localVariables(
++  local!error: a!defaultValue(ri!error, false),
++  local!creacionSolicitud: a!defaultValue(ri!creacionSolicitud, false),
++  local!revisionSolicitud: a!defaultValue(ri!revisionSolicitud, false),
++  local!entradaDecisora: a!defaultValue(ri!entradaDecisora, false),
++  local!showPopup: a!defaultValue(ri!showPopup, false),
++  local!consultaSolicitud: a!defaultValue(ri!consultaSolicitud, false),
+   local!numPolizaPopup: null,
+   local!showDetalle: null,
+   local!idSolicitud: null,
+   rule!SCA_DecidirAccion(
+     mensajeError: ri!mensajeError,
+-    error: a!defaultValue(ri!error, false),
++    error: local!error,
+     numPoliza: ri!numPoliza,
+-    creacionSolicitud: a!defaultValue(ri!creacionSolicitud, false),
++    creacionSolicitud: local!creacionSolicitud,
+     codMensaje: ri!codMensaje,
+-    revisionSolicitud: a!defaultValue(ri!revisionSolicitud, false),
+-    entradaDecisora: a!defaultValue(ri!entradaDecisora, false),
++    revisionSolicitud: local!revisionSolicitud,
++    entradaDecisora: local!entradaDecisora,
+     numSolicitud: ri!numSolicitud,
+-    showPopup: a!defaultValue(ri!showPopup, false),
++    showPopup: local!showPopup,
+     numPolizaPopup: local!numPolizaPopup,
+     showDetalle: local!showDetalle,
+-    consultaSolicitud: a!defaultValue(ri!consultaSolicitud, false),
++    consultaSolicitud: local!consultaSolicitud,
+     idSolicitud: local!idSolicitud
+   )
+ )

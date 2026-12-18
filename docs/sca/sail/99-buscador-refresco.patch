@@ -1,0 +1,247 @@
+--- a/SCA2_Buscador.sail
++++ b/SCA2_Buscador.sail
+@@ -1,4 +1,5 @@
+ a!localVariables(
++  local!refrescoListado: 0,
+   local!pagingInfo: a!pagingInfo(
+     startIndex: 1,
+     batchSize: 10,
+@@ -253,7 +254,7 @@
+       a!defaultValue(index(fv!item, "COD_INT", null), "")
+     )
+   ),
+-  local!solsCliente: if(
++  local!solsCliente: a!refreshVariable(value: if(
+     a!isNullOrEmpty(local!codsCliente),
+     {},
+     a!flatten(
+@@ -275,7 +276,7 @@
+         )
+       )
+     )
+-  ),
++  ), refreshOnVarChange: local!refrescoListado),
+   local!polizasCliente: a!forEach(
+     items: a!flatten(local!solsCliente),
+     expression: tostring(
+@@ -290,7 +291,7 @@
+     )
+   ),
+   /* Paridad SCA_BuscarSolicitudClientePoliza: CORE devuelve también las solicitudes históricas y las creadas en SCA */
+-  local!solsCore: if(
++  local!solsCore: a!refreshVariable(value: if(
+     a!isNotNullOrEmpty(local!fPolizaBusq),
+     a!flatten(
+       index(
+@@ -308,7 +309,7 @@
+       a!flatten(local!solsCliente),
+       {}
+     )
+-  ),
++  ), refreshOnVarChange: local!refrescoListado),
+   local!dummy,
+   local!pilotoActivo: rule!SCA2_pilotoHabilitado(usuario: loggedInUser()),
+   local!mixta: and(
+@@ -359,13 +360,19 @@
+     "nuuma",
+     null
+   ),
+-  local!ultimasGestionesListado: if(
+-    a!isNullOrEmpty(local!nuumaListado),
+-    {},
+-    a!defaultValue(
+-      rule!SCA2_consultarUltimaGestionREST(nuuma: local!nuumaListado),
+-      {}
+-    )
++  local!ultimasGestionesListado: a!refreshVariable(
++    value: if(
++      a!isNullOrEmpty(local!nuumaListado),
++      {},
++      a!defaultValue(
++        rule!SCA2_consultarUltimaGestionREST(
++          nuuma: local!nuumaListado,
++          refrescoListado: local!refrescoListado
++        ),
++        {}
++      )
++    ),
++    refreshOnVarChange: local!refrescoListado
+   ),
+   local!idsUltimasGestiones: if(
+     local!esListadoInicial,
+@@ -533,7 +540,7 @@
+       )
+     )
+   ),
+-  local!histProbe: a!queryRecordType(
++  local!histProbe: a!refreshVariable(value: a!queryRecordType(
+     recordType: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist',
+     filters: rule!SCA2_FiltroHistSinSolapamiento_HistPiloto(
+       tipoHist: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist',
+@@ -692,8 +699,8 @@
+     },
+     pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
+     fetchTotalCount: false
+-  ),
+-  local!q: if(
++  ), refreshOnVarChange: local!refrescoListado),
++  local!q: a!refreshVariable(value: if(
+     a!isNullOrEmpty(local!histProbe.data),
+     a!localVariables(
+       local!filtrosLote: a!queryLogicalExpression(
+@@ -871,7 +878,7 @@
+         ),
+         a!localVariables(
+           local!tamanoLote: 500,
+-          local!primerLote: a!queryRecordType(
++          local!primerLote: a!refreshVariable(value: a!queryRecordType(
+             recordType: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud',
+             filters: local!filtrosLote,
+             fields: local!camposLote,
+@@ -883,7 +890,7 @@
+               )
+             ),
+             fetchTotalCount: true
+-          ),
++          ), refreshOnVarChange: local!refrescoListado),
+           a!map(
+             data: if(
+               local!primerLote.totalCount <= local!tamanoLote,
+@@ -920,7 +927,7 @@
+       )
+     ),
+     a!localVariables(
+-      local!qHist: a!localVariables(
++      local!qHist: a!refreshVariable(value: a!localVariables(
+         local!filtrosLote: rule!SCA2_FiltroHistSinSolapamiento_HistPiloto(
+           tipoHist: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist',
+           pkHist: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist.fields.{9920c5fb-b429-4b80-9269-f72bdaee1ea8}id',
+@@ -1098,7 +1105,7 @@
+           ),
+           a!localVariables(
+             local!tamanoLote: 500,
+-            local!primerLote: a!queryRecordType(
++            local!primerLote: a!refreshVariable(value: a!queryRecordType(
+               recordType: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist',
+               filters: local!filtrosLote,
+               fields: local!camposLote,
+@@ -1110,7 +1117,7 @@
+                 )
+               ),
+               fetchTotalCount: true
+-            ),
++            ), refreshOnVarChange: local!refrescoListado),
+             a!map(
+               data: if(
+                 local!primerLote.totalCount <= local!tamanoLote,
+@@ -1145,8 +1152,8 @@
+             )
+           )
+         )
+-      ),
+-      local!live: a!localVariables(
++      ), refreshOnVarChange: local!refrescoListado),
++      local!live: a!refreshVariable(value: a!localVariables(
+         local!filtrosLote: a!queryLogicalExpression(
+           operator: "AND",
+           filters: {
+@@ -1318,7 +1325,7 @@
+           ),
+           a!localVariables(
+             local!tamanoLote: 500,
+-            local!primerLote: a!queryRecordType(
++            local!primerLote: a!refreshVariable(value: a!queryRecordType(
+               recordType: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud',
+               filters: local!filtrosLote,
+               fields: local!camposLote,
+@@ -1330,7 +1337,7 @@
+                 )
+               ),
+               fetchTotalCount: true
+-            ),
++            ), refreshOnVarChange: local!refrescoListado),
+             a!map(
+               data: if(
+                 local!primerLote.totalCount <= local!tamanoLote,
+@@ -1365,7 +1372,7 @@
+             )
+           )
+         )
+-      ),
++      ), refreshOnVarChange: local!refrescoListado),
+       local!histRows: a!forEach(
+         items: local!qHist.data,
+         expression: a!localVariables(
+@@ -1542,7 +1549,7 @@
+         totalCount: local!live.totalCount + local!qHist.totalCount
+       )
+     )
+-  ),
++  ), refreshOnVarChange: local!refrescoListado),
+   local!idsSca2: touniformstring(
+     a!forEach(
+       items: index(local!q, "data", {}),
+@@ -2033,14 +2040,37 @@
+                     ),
+                     a!cardLayout(
+                       contents: {
+-                        a!richTextDisplayField(
+-                          labelPosition: "COLLAPSED",
+-                          value: a!richTextItem(
+-                            text: "Últimas solicitudes gestionadas",
+-                            size: "MEDIUM",
+-                            color: cons!SCA2_VAL_COLOR_NEGRO,
+-                            style: "STRONG"
+-                          )
++                        a!sideBySideLayout(
++                          items: {
++                            a!sideBySideItem(
++                              item: a!richTextDisplayField(
++                                labelPosition: "COLLAPSED",
++                                value: a!richTextItem(
++                                  text: "Últimas solicitudes gestionadas",
++                                  size: "MEDIUM",
++                                  color: cons!SCA2_VAL_COLOR_NEGRO,
++                                  style: "STRONG"
++                                )
++                              )
++                            ),
++                            a!sideBySideItem(
++                              item: a!buttonArrayLayout(
++                                buttons: a!buttonWidget(
++                                  label: "Refrescar",
++                                  saveInto: a!save(
++                                    local!refrescoListado,
++                                    local!refrescoListado + 1
++                                  ),
++                                  width: "MINIMIZE",
++                                  color: "SECONDARY",
++                                  size: "SMALL"
++                                ),
++                                align: "END"
++                              ),
++                              width: "MINIMIZE"
++                            )
++                          },
++                          alignVertical: "MIDDLE"
+                         ),
+                         a!columnsLayout(
+                           columns: {
+--- a/SCA2_consultarUltimaGestionREST.sail
++++ b/SCA2_consultarUltimaGestionREST.sail
+@@ -10,9 +10,12 @@
+ ***********************************************************************************/
+ a!localVariables(
+   /*Llamada a la integración para recuperar la información*/
+-  local!response: rule!SCA2_consultarUltimaGestionIntegracion(
+-    nuuma: ri!nuuma,
+-    host: cons!SCAC_VAL_HOST_WEBSERVICES
++  local!response: a!refreshVariable(
++    value: rule!SCA2_consultarUltimaGestionIntegracion(
++      nuuma: ri!nuuma,
++      host: cons!SCAC_VAL_HOST_WEBSERVICES
++    ),
++    refreshOnVarChange: ri!refrescoListado
+   ),
+   /*Comprobamos el resultado de la integración*/
+   local!success: index(local!response, "success", false),

@@ -1,0 +1,10 @@
+--- a/SCA2_DetalleSolicitud.sail
++++ b/SCA2_DetalleSolicitud.sail
+@@ -316,0 +317 @@
++      local!showPopupReasignar: false,
+@@ -349 +350,2 @@
+-          local!solVersion
++          local!solVersion,
++          local!showPopupReasignar
+@@ -959 +960,0 @@
+-      local!showPopupReasignar: false,

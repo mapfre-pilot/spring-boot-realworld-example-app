@@ -1,0 +1,43 @@
+--- a/SCA2_Buscador.sail
++++ b/SCA2_Buscador.sail
+@@ -346,8 +346,12 @@
+     a!isNullOrEmpty(local!fMatricula),
+     a!isNullOrEmpty(local!fBastidor)
+   ),
++  local!filtrarListadoInicialPorNuuma: and(
++    local!esListadoInicial,
++    not(a!isUserMemberOfGroup(loggedInUser(), cons!SCA2_GRP_SUPERVISORES))
++  ),
+   local!usuarioListado: if(
+-    or(local!esListadoInicial, local!mixtaAmpliada),
++    or(local!filtrarListadoInicialPorNuuma, local!mixtaAmpliada),
+     rule!SCA2_obtenerInformacionUsuario(),
+     null
+   ),
+@@ -375,7 +379,7 @@
+     refreshOnVarChange: local!refrescoListado
+   ),
+   local!idsUltimasGestiones: if(
+-    local!esListadoInicial,
++    local!filtrarListadoInicialPorNuuma,
+     a!localVariables(
+       local!ids: reject(
+         fn!isnull,
+@@ -392,7 +396,7 @@
+     {}
+   ),
+   local!filtroInicialVivo: if(
+-    local!esListadoInicial,
++    local!filtrarListadoInicialPorNuuma,
+     if(
+       a!isNullOrEmpty(local!idsUltimasGestiones),
+       a!queryFilter(
+@@ -408,7 +412,7 @@
+     null
+   ),
+   local!filtroInicialHist: if(
+-    local!esListadoInicial,
++    local!filtrarListadoInicialPorNuuma,
+     if(
+       a!isNullOrEmpty(local!idsUltimasGestiones),
+       a!queryFilter(
