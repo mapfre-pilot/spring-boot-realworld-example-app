@@ -1,0 +1,148 @@
+--- a/SCA2_Buscador.sail
++++ b/SCA2_Buscador.sail
+@@ -336,28 +336,86 @@
+     null
+   ),
+   local!mixtaAmpliada: a!isNotNullOrEmpty(local!modoAmpliado),
+-  local!usuarioListadoMixto: if(
+-    local!mixtaAmpliada,
++  local!esListadoInicial: and(
++    local!vista = "BUSQUEDA",
++    a!isNullOrEmpty(ri!idSolicitud),
++    not(local!buscaCliente),
++    a!isNullOrEmpty(local!fPolizaBusq),
++    a!isNullOrEmpty(local!fSolicitud),
++    a!isNullOrEmpty(local!fMatricula),
++    a!isNullOrEmpty(local!fBastidor)
++  ),
++  local!usuarioListado: if(
++    or(local!esListadoInicial, local!mixtaAmpliada),
+     rule!SCA2_obtenerInformacionUsuario(),
+     null
+   ),
+-  local!nuumaListadoMixto: index(
++  local!nuumaListado: index(
+     index(
+-      local!usuarioListadoMixto,
++      local!usuarioListado,
+       "infoUsuarioDTO",
+       null
+     ),
+     "nuuma",
+     null
+   ),
+-  local!ultimasGestionesMixtas: if(
+-    a!isNullOrEmpty(local!nuumaListadoMixto),
++  local!ultimasGestionesListado: if(
++    a!isNullOrEmpty(local!nuumaListado),
+     {},
+     a!defaultValue(
+-      rule!SCA2_consultarUltimaGestionREST(nuuma: local!nuumaListadoMixto),
++      rule!SCA2_consultarUltimaGestionREST(nuuma: local!nuumaListado),
+       {}
+     )
+   ),
++  local!idsUltimasGestiones: if(
++    local!esListadoInicial,
++    a!localVariables(
++      local!ids: reject(
++        fn!isnull,
++        a!forEach(
++          items: local!ultimasGestionesListado,
++          expression: a!localVariables(
++            local!id: trim(tostring(index(fv!item, "numSolicitud", null))),
++            if(a!isNullOrEmpty(local!id), null, local!id)
++          )
++        )
++      ),
++      union(local!ids, local!ids)
++    ),
++    {}
++  ),
++  local!filtroInicialVivo: if(
++    local!esListadoInicial,
++    if(
++      a!isNullOrEmpty(local!idsUltimasGestiones),
++      a!queryFilter(
++        field: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{11313fc1-239e-4e39-9a00-d8494bcd63c2}id',
++        operator: "is null"
++      ),
++      a!queryFilter(
++        field: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud',
++        operator: "in",
++        value: local!idsUltimasGestiones
++      )
++    ),
++    null
++  ),
++  local!filtroInicialHist: if(
++    local!esListadoInicial,
++    if(
++      a!isNullOrEmpty(local!idsUltimasGestiones),
++      a!queryFilter(
++        field: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist.fields.{9920c5fb-b429-4b80-9269-f72bdaee1ea8}id',
++        operator: "is null"
++      ),
++      a!queryFilter(
++        field: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist.fields.{d60c2f2e-2350-449b-9e99-6cf1f99d416a}idSolicitud',
++        operator: "in",
++        value: local!idsUltimasGestiones
++      )
++    ),
++    null
++  ),
+   local!estadosScaMixtos: if(
+     and(
+       local!modoAmpliado = "INICIAL",
+@@ -377,7 +435,7 @@
+     local!modoAmpliado = "INICIAL",
+     a!flatten(
+       a!forEach(
+-        items: local!ultimasGestionesMixtas,
++        items: local!ultimasGestionesListado,
+         expression: if(
+           and(
+             or(
+@@ -485,6 +543,7 @@
+       filtros: a!queryLogicalExpression(
+         operator: "AND",
+         filters: {
++          local!filtroInicialHist,
+           /* Solicitudes sin idSolicitud de Core7 (PDTE-*) solo se ven en la bandeja de Errores */
+           a!queryFilter(
+             field: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist.fields.{d60c2f2e-2350-449b-9e99-6cf1f99d416a}idSolicitud',
+@@ -640,6 +699,7 @@
+       local!filtrosLote: a!queryLogicalExpression(
+         operator: "AND",
+         filters: {
++          local!filtroInicialVivo,
+           /* Solicitudes sin idSolicitud de Core7 (PDTE-*) solo se ven en la bandeja de Errores */
+           a!queryFilter(
+             field: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud',
+@@ -869,6 +929,7 @@
+           filtros: a!queryLogicalExpression(
+             operator: "AND",
+             filters: {
++              local!filtroInicialHist,
+               /* Solicitudes sin idSolicitud de Core7 (PDTE-*) solo se ven en la bandeja de Errores */
+               a!queryFilter(
+                 field: 'recordType!{3af38605-67f3-4f9e-971c-7fd784e69d87}SCA2 Solicitud Hist.fields.{d60c2f2e-2350-449b-9e99-6cf1f99d416a}idSolicitud',
+@@ -1089,6 +1150,7 @@
+         local!filtrosLote: a!queryLogicalExpression(
+           operator: "AND",
+           filters: {
++            local!filtroInicialVivo,
+             /* Solicitudes sin idSolicitud de Core7 (PDTE-*) solo se ven en la bandeja de Errores */
+             a!queryFilter(
+               field: 'recordType!{c531595c-c3b5-454c-a355-8145e7e27e9a}SCA2 Solicitud.fields.{f2b6f90b-183b-493e-81c1-d1dd65a6cbd9}idSolicitud',
+@@ -2042,8 +2104,8 @@
+                             idSolicitud: ri!idSolicitud,
+                             polizaSeleccionada: ri!numPoliza,
+                             modo: local!modoAmpliado,
+-                            ultimasGestiones: local!ultimasGestionesMixtas,
+-                            usuarioListado: local!usuarioListadoMixto
++                            ultimasGestiones: local!ultimasGestionesListado,
++                            usuarioListado: local!usuarioListado
+                           ),
+                           {
+                             rule!SCA2_BuscadorTabla(

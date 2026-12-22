@@ -1,0 +1,541 @@
+--- SCA2_MecanizacionPrincipal v30
++++ SCA2_MecanizacionPrincipal v31
+@@ -524,95 +524,129 @@
+     "rolNSE",
+     null
+   ),
+-  /*Aunque no se utilice la variable hay que dejarla porque ejecuta el servicio de insertarObservaciones*/
+-  local!guardarObservacion2: if(
+-    a!isNotNullOrEmpty(
+-      index(local!datosPerfilesPca, "nuuma", null)
+-    ),
++  local!numGestionActual: index(local!numGestion, local!lengthNumGestion, null),
++  local!prefijoTrazaSimulacion: if(
++    local!polizaWAutemis,
++    cons!SCA2_TXT_TRAZA_CONSULTA_NEW,
++    cons!SCA2_TXT_TRAZA_CONSULTA_NSE
++  ),
++  /* La traza de simulación se escribe una sola vez por gestión: al reabrir la pantalla no se repite */
++  local!observacionesSolicitud: if(
++    a!isNullOrEmpty(local!numGestionActual),
++    null,
+     index(
+-      rule!SCA2_insertarObservacionesInfoUsuario(
+-        nuuma: index(local!datosPerfilesPca, "nuuma", null),
+-        codSolicitud: ri!idSolicitud,
+-        codCiaUsuario: index(
+-          local!datosPerfilesPca,
+-          "codcompania",
+-          null
+-        ),
+-        codPerfil: index(
+-          local!datosPerfilesPca,
+-          "codperfil",
+-          null
+-        ),
+-        codSubPerfil: index(
+-          local!datosPerfilesPca,
+-          "codsubperfil",
+-          null
+-        ),
+-        txtObservaciones: if(local!polizaWAutemis, cons!SCA2_TXT_TRAZA_CONSULTA_NEW, cons!SCA2_TXT_TRAZA_CONSULTA_NSE) & "codMotivo: " & local!codMotivoTraducido & " codDetalle: " & local!codDetalleTraducido & " codCausa: " & local!codCausaTraducido & " claveProduccion: " & a!defaultValue(
+-          index(
+-            local!datosPolizaAutos,
+-            "claveproduccion",
+-            null
+-          ),
+-          index(
+-            local!datosPolizaHogar,
+-            "claveproduccion",
+-            null
+-          )
+-        ) & " codAcuerdo: " & a!defaultValue(
+-          index(local!datosPolizaAutos, "acuerdo", null),
+-          index(local!datosPolizaHogar, "acuerdo", null)
+-        ) & " fechaAnulacion: " & local!fechaAnul & " reservaPrima: " & local!mcaReservaPrima,
+-        tipoGestion: "5"
++      rule!SCA2_consultaBBDDSCA(
++        idSolicitud: ri!idSolicitud,
++        devolverSolicitud: false,
++        devolverObservaciones: true,
++        devolverGestiones: false,
++        devolverMecanizacion: false,
++        devolverAcciones: false,
++        devolverAutorizaciones: false,
++        devolverNotificaciones: false,
++        devolverSGO: false,
++        devolverCTO: false
+       ),
+-      "success",
+-      false
+-    ),
++      "observaciones",
++      null
++    )
++  ),
++  /* La traza de simulación se escribe una sola vez por gestión: al reabrir la pantalla no se repite */
++  local!trazaSimulacionEscrita: if(
++    a!isNullOrEmpty(local!observacionesSolicitud),
++    false,
++    or(
++      a!forEach(
++        items: local!observacionesSolicitud,
++        expression: and(
++          tostring(index(fv!item, "numGestionPca", "")) = tostring(local!numGestionActual),
++          left(
++            tostring(index(fv!item, "txtObsPca", "")),
++            len(local!prefijoTrazaSimulacion)
++          ) = local!prefijoTrazaSimulacion
++        )
++      )
++    )
++  ),
++  local!controlesTecnicos: index(
++    index(local!sAnulacion, "result", null),
++    "listaControlTecnico",
+     null
+   ),
++  local!textoControlesTecnicos: if(
++    a!isNullOrEmpty(local!controlesTecnicos),
++    "ninguno",
++    joinarray(
++      a!forEach(
++        items: local!controlesTecnicos,
++        expression: trim(
++          tostring(index(fv!item, "codigo", "")) & " (tipo " & tostring(index(fv!item, "tipoError", "")) & ") " & tostring(index(fv!item, "nombre", ""))
++        )
++      ),
++      "; "
++    )
++  ),
++  local!resultadoTrazaSimulacion: if(
++    local!polizaWAutemis,
++    if(
++      a!defaultValue(toboolean(index(local!anulacion, "success", null)), false),
++      if(local!observaciones = "00000005", "REQUIERE AUTORIZACIÓN", "OK"),
++      "ERROR"
++    ),
++    if(
++      a!isNullOrEmpty(local!sAnulacion),
++      "SIN SIMULACIÓN",
++      if(
++        not(a!defaultValue(toboolean(index(local!sAnulacion, "success", null)), false)),
++        "ERROR",
++        if(
++          local!controlRechazo,
++          "RECHAZO",
++          if(local!observaciones = "00000005", "REQUIERE AUTORIZACIÓN", "OK")
++        )
++      )
++    )
++  ),
++  local!errorTrazaSimulacion: a!localVariables(
++    local!error: index(
++      if(local!polizaWAutemis, local!anulacion, local!sAnulacion),
++      "error",
++      null
++    ),
++    if(
++      a!isNullOrEmpty(local!error),
++      "",
++      trim(tostring(index(local!error, "code", "")) & " " & tostring(index(local!error, "faultString", "")))
++    )
++  ),
++  local!msgInfoSimulacion: tostring(
++    reduce(index(_, _, null), local!anulacion, { "result", "msgIngformativo" })
++  ),
++  /* Traza de simulación (observación CORE tipo 05): resultado y controles técnicos primero, recortada a la longitud máxima */
++  local!textoTrazaSimulacion: left(
++    local!prefijoTrazaSimulacion & "resultado: " & local!resultadoTrazaSimulacion & " | controlTecnico: " & if(local!polizaWAutemis, "no aplica", local!textoControlesTecnicos) & if(local!errorTrazaSimulacion = "", "", " | error: " & local!errorTrazaSimulacion) & " | nvlCumplimiento: " & local!observaciones & if(a!isNullOrEmpty(local!msgInfoSimulacion), "", " | msgInfo: " & local!msgInfoSimulacion) & " | codMotivo: " & local!codMotivoTraducido & " codDetalle: " & local!codDetalleTraducido & " codCausa: " & local!codCausaTraducido & " claveProduccion: " & a!defaultValue(
++      index(local!datosPolizaAutos, "claveproduccion", null),
++      index(local!datosPolizaHogar, "claveproduccion", null)
++    ) & " codAcuerdo: " & a!defaultValue(
++      index(local!datosPolizaAutos, "acuerdo", null),
++      index(local!datosPolizaHogar, "acuerdo", null)
++    ) & " fechaAnulacion: " & local!fechaAnul & " reservaPrima: " & local!mcaReservaPrima & " importe: " & local!importeRsvPrima,
++    cons!SCA2_INT_TRAZA_LONGITUD_MAX
++  ),
+   /*Aunque no se utilice la variable hay que dejarla porque ejecuta el servicio de insertarObservaciones*/
+-  local!guardarObservacion3: if(
+-    a!isNotNullOrEmpty(
+-      index(local!datosPerfilesPca, "nuuma", null)
++  local!guardarTrazaSimulacion: if(
++    and(
++      a!isNotNullOrEmpty(index(local!datosPerfilesPca, "nuuma", null)),
++      not(local!trazaSimulacionEscrita)
+     ),
+     index(
+       rule!SCA2_insertarObservacionesInfoUsuario(
+         nuuma: index(local!datosPerfilesPca, "nuuma", null),
+         codSolicitud: ri!idSolicitud,
+-        codCiaUsuario: index(
+-          local!datosPerfilesPca,
+-          "codcompania",
+-          null
+-        ),
+-        codPerfil: index(
+-          local!datosPerfilesPca,
+-          "codperfil",
+-          null
+-        ),
+-        codSubPerfil: index(
+-          local!datosPerfilesPca,
+-          "codsubperfil",
+-          null
+-        ),
+-        txtObservaciones: if(local!polizaWAutemis, cons!SCA2_TXT_TRAZA_CONSULTA_NEW, cons!SCA2_TXT_TRAZA_CONSULTA_NSE) & "codMotivo: " & local!codMotivoTraducido & " codDetalle: " & local!codDetalleTraducido & " codCausa: " & local!codCausaTraducido & " claveProduccion: " & a!defaultValue(
+-          index(
+-            local!datosPolizaAutos,
+-            "claveproduccion",
+-            null
+-          ),
+-          index(
+-            local!datosPolizaHogar,
+-            "claveproduccion",
+-            null
+-          )
+-        ) & " codAcuerdo: " & a!defaultValue(
+-          index(local!datosPolizaAutos, "acuerdo", null),
+-          index(local!datosPolizaHogar, "acuerdo", null)
+-        ) & " fechaAnulacion: " & local!fechaAnul & " reservaPrima: " & local!mcaReservaPrima & " importe: " & local!importeRsvPrima & " nvlCumplimiento: " & local!observaciones & " msgInfo: " & reduce(
+-          index(_, _, null),
+-          local!anulacion,
+-          { "result", "msgIngformativo" }
+-        ),
++        codCiaUsuario: index(local!datosPerfilesPca, "codcompania", null),
++        codPerfil: index(local!datosPerfilesPca, "codperfil", null),
++        codSubPerfil: index(local!datosPerfilesPca, "codsubperfil", null),
++        txtObservaciones: local!textoTrazaSimulacion,
+         tipoGestion: "5"
+       ),
+       "success",
+@@ -620,6 +654,7 @@
+     ),
+     null
+   ),
++  local!trazaDecision,
+   /*Variable para mostrar el modal informativo*/
+   local!modalInformativo: false,
+   /* [R9-D C1] Paridad SCA_ContraAnulacionDetalleAnulacionPoliza: aviso NSE pendiente de autorizar (control técnico 3 → observaciones 00000005) */
+@@ -967,8 +1002,7 @@
+             ),
+             index(local!usuario, "nuuma", null),
+             local!rolNse,
+-            local!guardarObservacion2,
+-            local!guardarObservacion3
++            local!guardarTrazaSimulacion
+           },
+           showWhen: false
+         ),
+@@ -994,6 +1028,14 @@
+                       submit: true,
+                       value: true,
+                       saveInto: {
++                        a!save(
++                          local!trazaDecision,
++                          rule!SCA2_insertarTrazaDecisionUsuario(
++                            idSolicitud: ri!idSolicitud,
++                            datosPerfilesPca: local!datosPerfilesPca,
++                            decision: "Cancelado"
++                          )
++                        ),
+                         a!startProcess(
+                           processModel: cons!SCA2_PM_CMD_COMPLETAR_ACCION,
+                           processParameters: {
+@@ -1123,7 +1165,8 @@
+                             local!primaWAutemis,
+                             local!importeRsvPrima
+                           ),
+-                          observaciones: local!observaciones
++                          observaciones: local!observaciones,
++                          decisionUsuario: "Anular"
+                         }
+                       ),
+                       style: cons!SCA2_VAL_COLOR_ROJO,
+@@ -1198,6 +1241,14 @@
+                     label: "ACEPTAR",
+                     saveInto: {
+                       a!save(local!modalInformativo, false),
++                      a!save(
++                        local!trazaDecision,
++                        rule!SCA2_insertarTrazaDecisionUsuario(
++                          idSolicitud: ri!idSolicitud,
++                          datosPerfilesPca: local!datosPerfilesPca,
++                          decision: "Finalizada por control de rechazo"
++                        )
++                      ),
+                       /* FINALIZAR SOLICITUD (control de rechazo): la solicitud se cancela, como el cancel de SCA_PM_FINALIZAR_MECANIZACION */
+                       a!startProcess(
+                         processModel: cons!SCA2_PM_CMD_COMPLETAR_ACCION,
+@@ -1257,7 +1308,8 @@
+                             local!primaWAutemis,
+                             local!importeRsvPrima
+                           ),
+-                          observaciones: local!observaciones
++                          observaciones: local!observaciones,
++                          decisionUsuario: "Aceptó"
+                         }
+                       ),
+                       style: cons!SCA2_VAL_COLOR_ROJO,
+--- SCA2_DetalleSolicitud v88
++++ SCA2_DetalleSolicitud v89
+@@ -3225,26 +3225,73 @@
+                                   color: cons!SCA2_VAL_COLOR_GRIS_MEDIO
+                                 )
+                               ),
+-                              a!textField(
+-                                labelPosition: "COLLAPSED",
+-                                readOnly: true,
+-                                showWhen: and(local!esMec, local!trazarAnulacion),
+-                                value: joinarray(
+-                                  a!forEach(
+-                                    items: local!obsMecOrdenadas,
+-                                    expression: {
+-                                      tostring(index(fv!item, "fecObsPca", "")),
+-                                      reject(
+-                                        fn!isnull,
+-                                        split(
+-                                          tostring(index(fv!item, "txtObsPca", "")),
+-                                          { "<p>", "</p>" }
++                              /* Traza de mecanización en tabla: fecha y hora, paso, resultado y detalle (observaciones CORE de la gestión) */
++                              a!localVariables(
++                                local!filasTraza: rule!SCA2_trazaMecanizacionFilas(observaciones: local!obsMecOrdenadas),
++                                local!ultimaFilaTraza: index(local!filasTraza, count(local!filasTraza), null),
++                                a!cardLayout(
++                                  showWhen: and(local!esMec, local!trazarAnulacion),
++                                  showBorder: false,
++                                  padding: "NONE",
++                                  contents: {
++                                    a!richTextDisplayField(
++                                      labelPosition: "COLLAPSED",
++                                      showWhen: a!isNotNullOrEmpty(local!filasTraza),
++                                      value: {
++                                        a!richTextItem(text: "Último paso: ", style: "STRONG"),
++                                        a!richTextItem(
++                                          text: index(local!ultimaFilaTraza, "paso", "") & " · " & index(local!ultimaFilaTraza, "resultado", "") & " · " & index(local!ultimaFilaTraza, "fecha", "")
++                                        ),
++                                        if(
++                                          contains({ "Simulación NSE", "Consulta NEW" }, tostring(index(local!ultimaFilaTraza, "paso", ""))),
++                                          a!richTextItem(text: " — Pendiente de decisión del usuario", color: "ACCENT", style: "STRONG"),
++                                          null
+                                         )
+-                                      ),
+-                                      char(10)
+-                                    }
+-                                  ),
+-                                  char(10)
++                                      }
++                                    ),
++                                    a!gridField(
++                                      labelPosition: "COLLAPSED",
++                                      data: local!filasTraza,
++                                      pageSize: 50,
++                                      emptyGridMessage: "Sin trazas de mecanización",
++                                      borderStyle: "LIGHT",
++                                      spacing: "DENSE",
++                                      columns: {
++                                        a!gridColumn(label: "Fecha y hora", value: fv!row.fecha, width: "NARROW_PLUS"),
++                                        a!gridColumn(label: "Paso", value: fv!row.paso, width: "MEDIUM"),
++                                        a!gridColumn(
++                                          label: "Resultado",
++                                          width: "NARROW_PLUS",
++                                          value: a!richTextDisplayField(
++                                            value: {
++                                              a!richTextIcon(
++                                                icon: a!match(
++                                                  value: fv!row.resultado,
++                                                  equals: "OK", then: "check-circle",
++                                                  equals: "Aviso", then: "exclamation-triangle",
++                                                  equals: "Error", then: "times-circle",
++                                                  equals: "Cancelado", then: "ban",
++                                                  equals: "En espera", then: "clock-o",
++                                                  default: "info-circle"
++                                                ),
++                                                color: a!match(
++                                                  value: fv!row.resultado,
++                                                  equals: "OK", then: "POSITIVE",
++                                                  equals: "Aviso", then: "#E8A33D",
++                                                  equals: "Error", then: "NEGATIVE",
++                                                  equals: "En espera", then: "ACCENT",
++                                                  default: "SECONDARY"
++                                                )
++                                              ),
++                                              " ",
++                                              a!richTextItem(text: fv!row.resultado)
++                                            }
++                                          )
++                                        ),
++                                        a!gridColumn(label: "Detalle", value: fv!row.detalle)
++                                      }
++                                    )
++                                  }
+                                 )
+                               ),
+                               /* R46-C (analista): enlace NSE de la suscripción como SCA_DetalleAnulacionAutorizacionEstrategicas, con tipo (n) y documento (o) del cliente */
+--- /dev/null
++++ SCA2_trazaMecanizacionFilas v2
++/* Convierte las observaciones CORE de la gestión de mecanización en filas de traza: fecha, paso, resultado y detalle */
++a!localVariables(
++  local!prefijoNse: cons!SCA2_TXT_TRAZA_CONSULTA_NSE,
++  local!prefijoNew: cons!SCA2_TXT_TRAZA_CONSULTA_NEW,
++  local!prefijoDecision: cons!SCA2_TXT_TRAZA_DECISION_USUARIO,
++  /* Orden importante: las claves más específicas van antes */
++  local!pasosConocidos: {
++    a!map(clave: "INICIA SUBPROCESO", paso: "Inicio de mecanización", resultado: "OK"),
++    a!map(clave: "USUARIO ACEPTA", paso: "Decisión del usuario", resultado: "OK"),
++    a!map(clave: "RESPUESTA ANULACION NSE", paso: "Anulación NSE", resultado: "OK"),
++    a!map(clave: "LLAMADA A ANULAR", paso: "Anulación NSE (envío)", resultado: "Info"),
++    a!map(clave: "RESPUESTA SUSCRIPCION NSE", paso: "Suscripción NSE", resultado: "OK"),
++    a!map(clave: "LLAMADA A SUSCRIPCION", paso: "Suscripción NSE (envío)", resultado: "Info"),
++    a!map(clave: "RESPUESTA ANULAR NEW", paso: "Anulación NEW", resultado: "OK"),
++    a!map(clave: "ANULAR NEW", paso: "Anulación NEW (envío)", resultado: "Info"),
++    a!map(clave: "BLOQUEO NEW REALIZADO", paso: "Bloqueo NEW", resultado: "OK"),
++    a!map(clave: "BLOQUEO NEW", paso: "Bloqueo NEW (envío)", resultado: "Info"),
++    a!map(clave: "HA QUEDADO DESBLOQUEADA", paso: "Desbloqueo de póliza", resultado: "OK"),
++    a!map(clave: "DESBLOQUEAR POLIZA", paso: "Desbloqueo de póliza (envío)", resultado: "Info"),
++    a!map(clave: "RESPUESTA CARGA STCAT", paso: "Carga STCAT", resultado: "OK"),
++    a!map(clave: "CARGA STCAT", paso: "Carga STCAT (envío)", resultado: "Info"),
++    a!map(clave: "RESPUESTA ALTA SGO", paso: "Alta SGO", resultado: "OK"),
++    a!map(clave: "ALTA SGO", paso: "Alta SGO (envío)", resultado: "Info"),
++    a!map(clave: "RESPUESTA DATA IA", paso: "Autorización Data IA", resultado: "OK"),
++    a!map(clave: "AUTORIZACION DATA IA", paso: "Autorización Data IA (envío)", resultado: "En espera")
++  },
++  a!forEach(
++    items: reject(
++      fn!isnull,
++      a!forEach(
++        items: ri!observaciones,
++        expression: if(a!isNullOrEmpty(trim(tostring(index(fv!item, "txtObsPca", "")))), null, fv!item)
++      )
++    ),
++    expression: a!localVariables(
++      local!texto: trim(
++        joinarray(
++          reject(
++            fn!isnull,
++            split(tostring(index(fv!item, "txtObsPca", "")), { "<p>", "</p>" })
++          ),
++          " "
++        )
++      ),
++      local!textoMayus: upper(local!texto),
++      local!esSimulacionNse: left(local!texto, len(local!prefijoNse)) = local!prefijoNse,
++      local!esConsultaNew: left(local!texto, len(local!prefijoNew)) = local!prefijoNew,
++      local!esDecision: left(local!texto, len(local!prefijoDecision)) = local!prefijoDecision,
++      local!resultadoSimulacion: upper(
++        a!defaultValue(
++          index(extract(local!texto & " |", "resultado: ", " |"), 1, null),
++          ""
++        )
++      ),
++      local!decision: if(
++        local!esDecision,
++        trim(mid(local!texto, len(local!prefijoDecision) + 1, len(local!texto))),
++        null
++      ),
++      local!pasoConocido: index(
++        reject(
++          fn!isnull,
++          a!forEach(
++            items: local!pasosConocidos,
++            expression: if(search(fv!item.clave, local!textoMayus) > 0, fv!item, null)
++          )
++        ),
++        1,
++        null
++      ),
++      local!hayError: or(
++        search("ERROR", local!textoMayus) > 0,
++        search("RESULTADOOPERACION: FALSE", local!textoMayus) > 0,
++        search("ACEPTACION: NO", local!textoMayus) > 0
++      ),
++      a!map(
++        fecha: tostring(index(fv!item, "fecObsPca", "")),
++        paso: if(
++          local!esSimulacionNse,
++          "Simulación NSE",
++          if(
++            local!esConsultaNew,
++            "Consulta NEW",
++            if(
++              local!esDecision,
++              "Decisión del usuario",
++              a!defaultValue(index(local!pasoConocido, "paso", null), "Observación")
++            )
++          )
++        ),
++        resultado: if(
++          or(local!esSimulacionNse, local!esConsultaNew),
++          a!match(
++            value: local!resultadoSimulacion,
++            equals: "OK",
++            then: "OK",
++            equals: "REQUIERE AUTORIZACIÓN",
++            then: "Aviso",
++            equals: "SIN SIMULACIÓN",
++            then: "Aviso",
++            equals: "RECHAZO",
++            then: "Error",
++            equals: "ERROR",
++            then: "Error",
++            default: "Info"
++          ),
++          if(
++            local!esDecision,
++            if(
++              or(
++                local!decision = "Cancelado",
++                left(local!decision, 10) = "Finalizada"
++              ),
++              "Cancelado",
++              "OK"
++            ),
++            a!localVariables(
++              local!resultadoPaso: a!defaultValue(index(local!pasoConocido, "resultado", null), "Info"),
++              if(
++                and(local!hayError, local!resultadoPaso = "OK"),
++                "Error",
++                local!resultadoPaso
++              )
++            )
++          )
++        ),
++        detalle: if(
++          local!esSimulacionNse,
++          trim(mid(local!texto, len(local!prefijoNse) + 1, len(local!texto))),
++          if(
++            local!esConsultaNew,
++            trim(mid(local!texto, len(local!prefijoNew) + 1, len(local!texto))),
++            if(local!esDecision, local!decision, local!texto)
++          )
++        )
++      )
++    )
++  )
++)
+--- /dev/null
++++ SCA2_insertarTrazaDecisionUsuario v1
++/* Escribe en observaciones CORE (tipo 05) la decisión del usuario en la pantalla de mecanización */
++if(
++  or(
++    a!isNullOrEmpty(ri!decision),
++    a!isNullOrEmpty(index(ri!datosPerfilesPca, "nuuma", null))
++  ),
++  null,
++  index(
++    rule!SCA2_insertarObservacionesInfoUsuario(
++      nuuma: index(ri!datosPerfilesPca, "nuuma", null),
++      codSolicitud: ri!idSolicitud,
++      codCiaUsuario: index(ri!datosPerfilesPca, "codcompania", null),
++      codPerfil: index(ri!datosPerfilesPca, "codperfil", null),
++      codSubPerfil: index(ri!datosPerfilesPca, "codsubperfil", null),
++      txtObservaciones: left(
++        cons!SCA2_TXT_TRAZA_DECISION_USUARIO & ri!decision,
++        cons!SCA2_INT_TRAZA_LONGITUD_MAX
++      ),
++      tipoGestion: "5"
++    ),
++    "success",
++    false
++  )
++)

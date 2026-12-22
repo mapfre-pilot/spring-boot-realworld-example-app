@@ -1,0 +1,10 @@
+--- SCA2_obtenerDatosCabeceraLive-v6.sail
++++ SCA2_obtenerDatosCabeceraLive-v7.sail
+@@ -310,6 +310,7 @@
+     body: {
+       invocarCarterizacion:"true",
+       invocarEstruage:"true",
++      invocarImportes:"true",
+       invocarSolicitud: "false",
+       numDocumento: index(local!datosPersonales, if(local!esAutemis, "NUM_DOCUM", "coddocum"), null),
+       claveProduccion: index(local!datosAgente, if(local!esAutemis, "CLAVE_PRODUCCION", "codterceroagt"), null),

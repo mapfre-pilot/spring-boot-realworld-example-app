@@ -1,0 +1,30 @@
+--- a/SCA2_AltaSolicitudPage.sail
++++ b/SCA2_AltaSolicitudPage.sail
+@@ -589,7 +589,15 @@
+               contents: choose(local!tab,
+                 rule!SCA2_DatosCliente(datosCliente: local!datosCliente, numPoliza: local!numPoliza),
+                 rule!SCA2_DatosPoliza(datosPoliza: local!datosPoliza, acuerdoYDistribuidor: ""),
+-                rule!SCA2_TablaOtrasSolAnulacion(numPoliza: local!numPoliza, idSolicitudSel: null),
++                rule!SCA2_TablaOtrasSolAnulacion_HistPiloto(
++                  numPoliza: local!numPoliza,
++                  idSolicitudSel: ri!idSolicitudSel,
++                  guardarSeleccion: {
++                    a!save(ri!tipoAccion, null),
++                    a!save(ri!idTarea, null),
++                    a!save(ri!vista, "DETALLE")
++                  }
++                ),
+                 rule!SCA2_DatosContacto(numPoliza: local!numPoliza,
+                   datosContacto: index(local!estructuraCabecera, "datosContacto", {}))),
+               style: cons!SCA2_VAL_COLOR_GRIS_CLARO, padding: "STANDARD", showBorder: "NONE")
+--- a/SCA2_TablaOtrasSolAnulacion_HistPiloto.sail
++++ b/SCA2_TablaOtrasSolAnulacion_HistPiloto.sail
+@@ -416,7 +416,7 @@
+               links: a!dynamicLink(
+                 label: tostring(index(fv!row, "idSolicitud", null)),
+                 value: index(fv!row, "idSolicitud", null),
+-                saveInto: ri!idSolicitudSel
++                saveInto: { ri!idSolicitudSel, ri!guardarSeleccion }
+               )
+             )
+           ),
