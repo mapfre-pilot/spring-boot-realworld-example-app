@@ -1,0 +1,143 @@
+diff -ruN a/SCA2_AltaSolicitudPage.sail b/SCA2_AltaSolicitudPage.sail
+--- a/SCA2_AltaSolicitudPage.sail	2026-12-22 14:12:25.310638529 +0000
++++ b/SCA2_AltaSolicitudPage.sail	2026-12-22 14:17:25.845638529 +0000
+@@ -2923,6 +2923,7 @@
+                                         canalEntrada: tostring(local!canalEntrada),
+                                         lineaNegocio: tostring(local!lineaNegocio),
+                                         idGestionSGC: "",
++                                        idGestionSTCAT: ri!idGestionSTCAT,
+                                         fecAnulacion: if(a!isNullOrEmpty(local!fechaAnulacion), left(tostring(local!fechaAnulacion), 10), text(rule!SCA2_normalizarFecha(valor: local!fechaAnulacion), "dd/MM/yyyy")),
+                                         observaciones: local!observaciones,
+                                         descCausa: if(
+diff -ruN a/SCA2_Buscador.sail b/SCA2_Buscador.sail
+--- a/SCA2_Buscador.sail	2026-12-22 14:12:55.314638529 +0000
++++ b/SCA2_Buscador.sail	2026-12-22 14:17:26.450638529 +0000
+@@ -1681,7 +1681,15 @@
+           idSolicitudSel: ri!idSolicitud,
+           tipoAccion: ri!tipoAccion,
+           idTarea: ri!idTarea,
+-          desdeSca: ri!desdeSca
++          desdeSca: ri!desdeSca,
++          idGestionSTCAT: if(
++            and(
++              left(a!defaultValue(ri!marcaDetalleUrl, ""), 11) = "SCA2_STCAT:",
++              len(a!defaultValue(ri!marcaDetalleUrl, "")) > 11
++            ),
++            mid(ri!marcaDetalleUrl, 12, len(ri!marcaDetalleUrl) - 11),
++            null
++          )
+         ),
+         if(
+           a!isNotNullOrEmpty(ri!idSolicitud),
+diff -ruN a/SCA2_construirContextoAlta.sail b/SCA2_construirContextoAlta.sail
+--- a/SCA2_construirContextoAlta.sail	2026-12-22 14:12:54.016638529 +0000
++++ b/SCA2_construirContextoAlta.sail	2026-12-22 14:17:25.245638529 +0000
+@@ -236,7 +236,14 @@
+       codCompania: if(local!esAut, index(local!pol, "COD_CIA", null), local!esVida, tostring(cons!SCA2_INT_COD_CIA_VIDA), local!codciaNSE),
+       idSolicitud: null,
+       idGestionSGC: a!defaultValue(ri!idGestionSGC, 0),
+-      idGestionSTCAT: null,
++      idGestionSTCAT: if(
++        and(
++          a!isNotNullOrEmpty(ri!idGestionSTCAT),
++          rule!SCA2_comprobarParametroValido(parametro: trim(tostring(ri!idGestionSTCAT)))
++        ),
++        trim(tostring(ri!idGestionSTCAT)),
++        null
++      ),
+       txtSistemaOrigen: "",
+       codAccionComercial: if(
+         or(local!catalog = "4", local!catalog = "1"),
+diff -ruN a/SCA_DecidirAccion.sail b/SCA_DecidirAccion.sail
+--- a/SCA_DecidirAccion.sail	2026-12-22 14:12:23.788638529 +0000
++++ b/SCA_DecidirAccion.sail	2026-12-22 14:21:59.018638529 +0000
+@@ -37,7 +37,10 @@
+       a!defaultValue(ri!entradaDecisora, false),
+       not(a!defaultValue(ri!error, false)),
+       a!defaultValue(ri!codMensaje, -1) = -1,
+-      a!defaultValue(ri!mensajeError, "-1") = "-1",
++      or(
++        a!defaultValue(ri!mensajeError, "-1") = "-1",
++        left(a!defaultValue(ri!mensajeError, ""), 11) = "SCA2_STCAT:"
++      ),
+       a!isNotNullOrEmpty(ri!numPoliza)
+     ),
+     a!localVariables(
+diff -ruN a/SCA_Decisora.sail b/SCA_Decisora.sail
+--- a/SCA_Decisora.sail	2026-12-22 14:16:43.749638529 +0000
++++ b/SCA_Decisora.sail	2026-12-22 14:21:59.018638529 +0000
+@@ -1,10 +1,16 @@
+ a!localVariables(
++  local!idGestionSTCAT: if(
++    a!isNotNullOrEmpty(index(http!request.queryParameters, "id_gestionSTC", null)),
++    index(http!request.queryParameters, "id_gestionSTC", null),
++    index(http!request.queryParameters, "gestionSTCAT", null)
++  ),
+   local!uri: rule!SCA_DecisoraMain(
+     numPoliza: http!request.queryParameters.numPoliza,
+     codSolicitud: http!request.queryParameters.codSolicitud,
+     origen: http!request.queryParameters.origen,
+     modo: http!request.queryParameters.modo,
+-    nuuma: http!request.queryParameters.nuuma
++    nuuma: http!request.queryParameters.nuuma,
++    idGestionSTCAT: local!idGestionSTCAT
+   ),
+   rule!SCA_responseDecisora(uri: local!uri)
+ )
+diff -ruN a/SCA_DecisoraMain.sail b/SCA_DecisoraMain.sail
+--- a/SCA_DecisoraMain.sail	2026-12-22 14:12:51.966638529 +0000
++++ b/SCA_DecisoraMain.sail	2026-12-22 14:21:59.017638529 +0000
+@@ -154,8 +154,9 @@
+         modo: if(a!isNullOrEmpty(ri!modo), "G", ri!modo),
+         tipoPoliza: local!tipoPoliza,
+         consultaPoliza: local!consultaPolizas,
++        origen: ri!origen,
++        idGestionSTCAT: ri!idGestionSTCAT
+         /*consultarSolicitudAnulacion: local!consultarSolicitudAnulacion*/
+-        
+       )
+     )
+   )
+diff -ruN a/SCA_crearUriDecisora.sail b/SCA_crearUriDecisora.sail
+--- a/SCA_crearUriDecisora.sail	2026-12-22 14:12:52.773638529 +0000
++++ b/SCA_crearUriDecisora.sail	2026-12-22 14:21:59.017638529 +0000
+@@ -111,6 +111,15 @@
+     numPoliza: ri!numPoliza,
+     numSolicitud: ri!idSolicitud
+   ),
++  local!idGestionSTCATValido: if(
++    and(
++      upper(trim(tostring(ri!origen))) = "STCAT",
++      a!isNotNullOrEmpty(ri!idGestionSTCAT),
++      rule!SCA_comprobarParametroValido(parametro: trim(tostring(ri!idGestionSTCAT)))
++    ),
++    trim(tostring(ri!idGestionSTCAT)),
++    null
++  ),
+   local!parametrosPiloto: if(
+     or(
+       a!isNullOrEmpty(ri!nuuma),
+@@ -209,10 +218,19 @@
+             ri!modo = "G",
+             contains({"3", "NUEVO"}, upper(tostring(ri!resultValidacion.redireccion)))
+           ),
+-          a!map(
+-            entradaDecisora: true,
+-            creacionSolicitud: true,
+-            numPoliza: ri!numPoliza
++          if(
++            a!isNotNullOrEmpty(local!idGestionSTCATValido),
++            a!map(
++              entradaDecisora: true,
++              creacionSolicitud: true,
++              numPoliza: ri!numPoliza,
++              mensajeError: "SCA2_STCAT:" & local!idGestionSTCATValido
++            ),
++            a!map(
++              entradaDecisora: true,
++              creacionSolicitud: true,
++              numPoliza: ri!numPoliza
++            )
+           ),
+           null
+         )
